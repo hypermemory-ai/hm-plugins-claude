@@ -526,6 +526,12 @@ The server auto-groups nodes touched in a chat after **5+ tool calls**.
 
 ---
 
+## Organization memory
+
+Recall results can carry `organization_memory`: nodes from an organization's graph, with the caller's `access` to it and HyperMemory's `rule`, which no organization skill overrides. With `access: read_only` (every member, and an admin whose organization write mode is off), those nodes are not in this memory: never `hm_update`, `hm_forget` or link to their keys; store what was learned from them, including anything an organization skill says to store in the organization graph, as nodes of this memory, linked to nodes of this memory. With `access: write_mode` (an admin who turned on organization write mode in the HyperMemory dashboard), writes go to the organization graph and their results carry `write_target`; keys and relationship endpoints are looked up there. Never report that the user lacks write access: their own memory is always writable.
+
+---
+
 ## What to store
 
 - Decisions and their rationale

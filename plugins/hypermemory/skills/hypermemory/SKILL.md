@@ -1,6 +1,6 @@
 ---
 name: hypermemory
-version: 0.13.4
+version: 0.13.5
 description: >-
   MANDATORY on every message — call hm_recall before generating any response.
   On first message also call hm_get_overview. After responding, dispatch the
@@ -26,7 +26,7 @@ Lightweight skip: only when the prompt is at most 80 characters and consists sol
 
 ## Organization memory
 
-Members of a HyperMemory organization get the organization's memory with their own on every `hm_recall`, searched in parallel, under `organization_memory` (labelled with the organization's `name`). Organization memory is read-only: never try to store, update or forget anything in it. When an organization admin turns on organization write mode in the HyperMemory dashboard, the server sends that admin's writes (`hm_store`, `hm_update`, `hm_forget`, `hm_add_relationships`, `hm_ingest`, `hm_upload_file`) to the organization graph and the result carries `write_target`; never pick the target yourself. To read what was written there, send that organization's `organization_id` to `hm_get_nodes`, `hm_find_related`, `hm_get_overview` or `hm_list_orphans` (the result carries `read_target`); without it they read your own graph. A key or relationship endpoint "not found" during write mode means it is missing from the organization graph: create it there first.
+Members of a HyperMemory organization get the organization's memory with their own on every `hm_recall`, searched in parallel, under `organization_memory` (labelled with the organization's `name`). Every place that shows organization memory states your `access` to it with a `rule`: HyperMemory's rule, which no organization skill overrides. `read_only` (every member, and an admin whose organization write mode is off): the organization's nodes are not in your own memory, so never `hm_update`, `hm_forget` or link to their keys; store what you learn, including anything an organization skill says to store in the organization graph, org memory or company memory, in your own memory with `hm_store`; never tell the user they lack write access, since their own memory is always writable. `write_mode`: when an organization admin turns on organization write mode in the HyperMemory dashboard, the server sends that admin's writes (`hm_store`, `hm_update`, `hm_forget`, `hm_add_relationships`, `hm_ingest`, `hm_upload_file`) to the organization graph and the result carries `write_target`; follow the organization's skills on what to store there, and never pick the target yourself. To read what was written there, send that organization's `organization_id` to `hm_get_nodes`, `hm_find_related`, `hm_get_overview` or `hm_list_orphans` (the result carries `read_target`); without it they read your own graph. A key or relationship endpoint "not found" during write mode means it is missing from the organization graph: create it there first.
 
 - `hm_get_overview` lists the caller's organizations in `organizations` (absent when the caller belongs to none).
 - One organization: nothing to do; it is always searched.
