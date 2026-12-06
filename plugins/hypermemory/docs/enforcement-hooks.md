@@ -52,6 +52,7 @@ Graft's hooks **do the work themselves**. They run graft and put the results in 
   - The plugin version is passed the plugin's own folder (`${CLAUDE_PLUGIN_ROOT}`).
   - The local copy picks the highest-numbered installed version (`sort -V`) in `~/.claude/plugins/cache/hypermemory-plugins/hypermemory/`.
 - For these two events, Claude Code adds the hook's stdout to the model's context for that turn.
+- Claude Code inlines that stdout only while it stays under about 10,000 characters. Past that it saves the output to a file and the model gets a 2 KB preview, so most of the skill never arrives. `SKILL.md` therefore stays at or under 9,200 bytes (whole output about 8,600–9,500), and the script prints a `HYPERMEMORY SKILL TOO LARGE` line first when it is over.
 
 **Guarantees**
 
@@ -62,7 +63,7 @@ Graft's hooks **do the work themselves**. They run graft and put the results in 
 
 - That Claude follows it. It makes the rules visible; it checks nothing.
 
-**Cost:** about 900 tokens per prompt.
+**Cost:** about 2,100 tokens per prompt (8.6 KB of output).
 
 ## 4. Hook 2: end-of-turn check (`require-writer.py`)
 

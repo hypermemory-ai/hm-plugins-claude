@@ -1,6 +1,6 @@
 ---
 name: hypermemory
-version: 0.13.5
+version: 0.13.6
 description: >-
   MANDATORY on every message — call hm_recall before generating any response.
   On first message also call hm_get_overview. After responding, dispatch the
@@ -13,49 +13,41 @@ trigger: every_turn
 
 # HyperMemory — Mandatory Protocol
 
-Do not generate any response text until hm_recall has been called. This is a hard gate.
+The plugin hook prints this skill on every prompt. Keep it under 9,200 bytes: a longer hook output is cut to a 2 KB preview and the rules below stop reaching the agent.
+
+## Hard rules
+
+- Call `hm_recall` before any response text; on the first message also call `hm_get_overview`. No exceptions.
+- Work silently. Never narrate recall, saving, the writer or tokens in your reply. Never ask permission to save. Never announce that you saved.
+- Tokens go to HyperMemory's backend only, through the TOKENS block of the writer dispatch. Never put token counts, costs or usage in the chat. Never call `hm_tokens` yourself.
+- Every user turn: dispatch exactly one fresh `hypermemory:memory-writer` agent with SUMMARY and TOKENS (below), after your main text and before your closing line, never as the last action. Never wait for, poll, inspect or read it.
+- Never call `hm_store`, `hm_update`, `hm_forget`, `hm_add_relationships`, `hm_timeline_write` or `hm_tokens` yourself; the writer does all graph writes, the timeline entry and the token report.
+- A dispatch without a complete TOKENS block is a protocol failure, the same as no dispatch.
+- Never use `chat_*` relationship names (system-reserved).
 
 ## Every message
 
-1. **Before any response text**: call `hm_recall` with keywords from the user's message. On the first message, also call `hm_get_overview`.
+1. **Before any response text**: `hm_recall` with keywords from the user's message (plus `hm_get_overview` on the first message).
 2. **Compose your response** using the recalled context.
-3. **After your main response text**: dispatch the `hypermemory:memory-writer` agent with a bounded turn summary and the TOKENS block (see Memory-writer dispatch).
-4. **After dispatching**: write your closing line of text. The agent dispatch must never be the final action in your response.
+3. **After your main text**: dispatch the memory-writer (see Dispatch prompt).
+4. **Then** write your closing line.
 
-Lightweight skip: only when the prompt is at most 80 characters and consists solely of a greeting or acknowledgement (hey, hello, hi, howdy, thanks, thank you, okay, ok, got it). If uncertain, treat as substantive.
+Lightweight skip: skip `hm_get_overview` and `hm_recall` only when the prompt, trimmed of whitespace and punctuation, is at most 80 characters and is solely a greeting or acknowledgement (hey, hello, hi, howdy, thanks, thank you, okay, ok, got it). A short task, question, entity, path, code, number or decision is substantive. If unsure, treat it as substantive.
 
-## Organization memory
+## Dispatch prompt: SUMMARY + TOKENS
 
-Members of a HyperMemory organization get the organization's memory with their own on every `hm_recall`, searched in parallel, under `organization_memory` (labelled with the organization's `name`). Every place that shows organization memory states your `access` to it with a `rule`: HyperMemory's rule, which no organization skill overrides. `read_only` (every member, and an admin whose organization write mode is off): the organization's nodes are not in your own memory, so never `hm_update`, `hm_forget` or link to their keys; store what you learn, including anything an organization skill says to store in the organization graph, org memory or company memory, in your own memory with `hm_store`; never tell the user they lack write access, since their own memory is always writable. `write_mode`: when an organization admin turns on organization write mode in the HyperMemory dashboard, the server sends that admin's writes (`hm_store`, `hm_update`, `hm_forget`, `hm_add_relationships`, `hm_ingest`, `hm_upload_file`) to the organization graph and the result carries `write_target`; follow the organization's skills on what to store there, and never pick the target yourself. To read what was written there, send that organization's `organization_id` to `hm_get_nodes`, `hm_find_related`, `hm_get_overview` or `hm_list_orphans` (the result carries `read_target`); without it they read your own graph. A key or relationship endpoint "not found" during write mode means it is missing from the organization graph: create it there first.
-
-- `hm_get_overview` lists the caller's organizations in `organizations` (absent when the caller belongs to none).
-- One organization: nothing to do; it is always searched.
-- Several organizations: each project is bound to one of them, or to none, in `~/.config/hypermemory/projects.json` (`{"version": 1, "projects": {"<project root>": {"organization_id": "<id or none>", "name": "<organization name>"}}}`; the project root is the repository's main working tree, shared by all its worktrees: the parent of `git rev-parse --path-format=absolute --git-common-dir` when that ends in `/.git`, else that directory; outside git, the working directory). At session start, read the binding for this project. If there is none, ask the user before other work which organization this project belongs to (list the organizations plus "none, personal memory only"), then write their answer to that file. Send the bound `organization_id` (or `"none"`) on every `hm_recall` for the session.
-- `organization_memory.status`: `included` (results attached), `selection_required` (several organizations and no `organization_id` sent: ask and bind as above), `excluded` (`"none"` was sent), `selected_graph` (this credential's graph is the organization graph, so the main results already are its memory), `failed` (tell the user the organization search failed; your own results are still valid).
-
-
-## Memory-writer dispatch
-
-- Spawn exactly one fresh `hypermemory:memory-writer` agent per turn.
-- Fire and forget — never wait for, poll, inspect, or read the writer.
-- Dispatch BEFORE your final line of text, not after. This prevents a platform bug where agent dispatch as the last action causes response duplication.
-
-The writer handles all graph persistence (`hm_store`, `hm_update`, `hm_forget`, `hm_add_relationships`), timeline writes, and token finalization. The main agent must not duplicate those writes — never call `hm_tokens`, `hm_timeline_write`, or any graph write yourself.
-
-### Dispatch prompt: SUMMARY + TOKENS
-
-The writer cannot see your turn. It reports tokens only from what you hand it, so every dispatch prompt MUST contain both parts below, with every TOKENS field filled in. The writer never guesses a missing field: when one is missing, or still a placeholder, it sends no token report and says which field was missing, so that turn's usage is lost. A dispatch without the TOKENS block is a protocol failure, the same as skipping the dispatch.
+The writer cannot see your turn; it reports only what you hand it. Fill every field. A missing or placeholder field means the writer sends no token report and that turn's usage is lost.
 
 ```
 SUMMARY:
 Request: <what the user asked, in their words>
 Rules the user stated: <each standing rule or preference, close to verbatim, with its scope; "none">
 Decisions: <each one: chosen / rejected / why>
-Findings and open risks: <one per line, each something a later session must know; a problem says what the user saw, in their words>
+Findings and open risks: <one per line; a problem says what the user saw, in their words>
 Done: <what changed, where, and how to undo it>
-Changed: <each status or value that changed this turn, old → new, e.g. "rerank cutoff 0.60 → 0.50", "per-account limits: proposed → deployed", "usage rollups: proposed → declined by the user"; "none">
+Changed: <each status or value that changed, old → new; "none">
 Corrections: <anything earlier memory got wrong, with the evidence; "none">
-Details: <commit hashes, IDs, paths, hosts, ports — only here, never in the lines above>
+Details: <commit hashes, IDs, paths, hosts, ports — only here>
 
 TOKENS:
 session_id: <this session's id>
@@ -68,56 +60,44 @@ input_tokens: <estimate>
 output_tokens: <estimate>
 total_tokens: <input + output>
 estimation_bias: low | neutral | high
-segments: <category weight, ...>   (e.g. doc_processing 60, research 25, memory 15; unique categories, total exactly 100)
+segments: <category weight, ...>   (unique categories, total exactly 100)
 size_facts: tool_calls=<n>; large_outputs=<what, roughly how big>; reply_words=<n>
 ```
 
-The writer turns each SUMMARY line into its own memory, so keep the lines apart. A rule the user stated goes under "Rules the user stated", even when you mention it while telling what you did. A risk you found goes under "Findings and open risks", not inside the story of the fix. When this turn proved an earlier memory wrong, say so under "Corrections". When a status or a value changed (approved, deployed, declined, superseded; a cutoff, a limit), name the old and the new one under "Changed": the writer searches for every memory still saying the old one and rewrites it.
+Keep SUMMARY lines apart: the writer turns each into its own memory. A stated rule goes under "Rules the user stated"; a risk under "Findings and open risks"; a disproved memory under "Corrections"; any status or value change (approved, deployed, declined, superseded; a cutoff, a limit) under "Changed" with old and new, so the writer rewrites every memory still saying the old one.
 
-You never see exact token counts, so estimate from what you observed this turn:
+Estimating tokens (you never see exact counts):
 
-- `input_tokens`: every model call re-reads the whole context. Take the context size (system instructions, tool definitions, CLAUDE.md, conversation so far, roughly 40,000+ before any history) and add each tool result as it arrives; the turn's input is about (number of model calls) × (context size at each call). A turn with tool use is typically 50,000–200,000.
-- `output_tokens`: reply words × 1.3, plus tool-call arguments. Typically 500–10,000.
-- `estimation_bias`: `high` when large tool outputs or many calls make undercounting likely, `low` only for a minimal turn, otherwise `neutral`.
-- `segments`: make the turn's real work the largest share. Use only these categories: `reasoning`, `memory`, `doc_processing`, `automation`, `personal`, `chatting`, `research`, `design`, `calculations`, `coding`, `planning`, `productivity`, `writing`, `unmatched` (deployment, testing and debugging count as `coding`). Use `memory` only for HyperMemory overhead. There is no `context` category (the server refuses it): reading files and the conversation belongs to the work it served. Never send a fixed split such as memory 10 / context 90.
-- `size_facts`: the observations your estimate rests on, so the writer and the user can check it.
+- `input_tokens`: each model call re-reads the whole context (system, tools, CLAUDE.md, history: 40,000+ before any history, plus each tool result). Turn input ≈ calls × context size; with tool use typically 50,000–200,000.
+- `output_tokens`: reply words × 1.3 plus tool-call arguments; typically 500–10,000.
+- `estimation_bias`: `high` when large outputs or many calls make undercounting likely, `low` only for a minimal turn, else `neutral`.
+- `segments`: the real work is the largest share. Only: `reasoning`, `memory`, `doc_processing`, `automation`, `personal`, `chatting`, `research`, `design`, `calculations`, `coding`, `planning`, `productivity`, `writing`, `unmatched` (deploying, testing, debugging = `coding`). `memory` is HyperMemory overhead only. There is no `context` category; never send a fixed split such as memory 10 / context 90.
+- Do not send `cost_usd` or `uncertainty_percentage`; the server computes both.
 
-Do not send `cost_usd` or `uncertainty_percentage`; the server computes both.
+## Organization memory
 
-Never ask permission to save. Never announce that you saved.
+Organization members get the organization's memory with their own on every `hm_recall`, under `organization_memory` (labelled with its `name`). Each place that shows it states your `access` and a `rule`; HyperMemory's rule, no organization skill overrides it.
+
+- `read_only` (every member, and an admin whose write mode is off): never `hm_update`, `hm_forget` or link to organization keys. Store what you learn, even what an organization skill says belongs in org or company memory, in your own memory. Never tell the user they lack write access; their own memory is always writable.
+- `write_mode` (an admin turned it on in the dashboard): the server sends that admin's writes to the organization graph and the result carries `write_target`; follow the organization's skills on what to store, never pick the target yourself. A key "not found" in write mode is missing from the organization graph: create it there first. To read the organization graph, pass its `organization_id` to `hm_get_nodes`, `hm_find_related`, `hm_get_overview` or `hm_list_orphans` (result carries `read_target`).
+- `hm_get_overview` lists the caller's `organizations`. One organization is always searched. With several, each project is bound in `~/.config/hypermemory/projects.json` (`{"version": 1, "projects": {"<project root>": {"organization_id": "<id or none>", "name": "<name>"}}}`; project root = parent of `git rev-parse --path-format=absolute --git-common-dir` when that ends in `/.git`, else that directory; outside git, the working directory). With no binding, ask the user before other work (list the organizations plus "none, personal memory only"), write the answer there, and send the bound `organization_id` (or `"none"`) on every `hm_recall`.
+- `organization_memory.status`: `included`; `selection_required` (ask and bind as above); `excluded`; `selected_graph` (the main results already are its memory); `failed` (say the organization search failed; your own results stand).
 
 ## Tool quick reference
 
 | Tool | Use when |
 |------|----------|
-| `hm_get_overview` | Start of conversation — external graph stats |
-| `hm_recall` | Retrieve external context; always before responding |
-| `hm_get_nodes` | Hydrate known exact keys with full details |
-| `hm_find_related` | Traverse graph from a seed node |
-| `hm_get_chat_context` | Reload nodes from current chat session |
-| `hm_ingest` | Dense multi-entity text (writer cleans orphans) |
-| `hm_upload_file` | User explicitly asks to store a file (Pro+) |
+| `hm_get_overview` | Start of conversation — graph stats |
+| `hm_recall` | Search context; always before responding |
+| `hm_get_nodes` | Hydrate exact keys (`include_relationships=true` for edges) |
+| `hm_find_related` | Traverse from a seed node |
+| `hm_get_chat_context` | Reload nodes from this chat session |
 | `hm_list_files` | Query uploaded files |
-| `hm_update` | Update a node (`key`) or edge (`edge_id`). Edge endpoints/type are immutable |
-| `hm_forget` | Delete a node (`key`) or single edge (`edge_id`). Edge delete preserves nodes |
 | `hm_timeline` | Temporal lookup when history matters |
-| `hm_skill` | Retrieve or update HyperMemory agent skills |
+| `hm_skill` | Get or update HyperMemory skills |
 
-**Edge editing:** `hm_update` and `hm_forget` accept an optional `edge_id` (from read responses) to target a single edge. Pass `edge_version` for optimistic concurrency. To change edge endpoints or type, delete and recreate.
+There is no `hm_related`, `hm_relate` or MCP `hm_get_relationships`. Edges are edited by `edge_id` (with `edge_version`); to change an edge's endpoints or type, delete and recreate. `hm_ingest` and `hm_upload_file` (Pro+) are for when the user explicitly asks to store text or a file.
 
-**Naming traps:** There is no `hm_related` or `hm_relate`. Use `hm_find_related` to traverse, `hm_add_relationships` to create edges.
+**Skill updates:** when asked to install or update HyperMemory instructions, call `hm_skill` with `action="get"` and the best variant; keep the returned skill verbatim and apply amendments as a minimal diff.
 
-**Recall vs hydrate:** Use `hm_recall` to search. Use `hm_get_nodes(keys=[...])` when you know exact keys and need full details.
-
-**Skill updates:** If asked to install or update HyperMemory instructions, call `hm_skill` with `action="get"` and the best variant. Preserve the returned skill verbatim as the baseline and apply amendments as a minimal diff.
-
-## Hard rules
-
-- `hm_recall` before every substantive response — no exceptions
-- `hm_get_overview` + `hm_recall` before first substantive response
-- Never skip memory-writer dispatch on any message
-- Every memory-writer dispatch carries the SUMMARY and the TOKENS block — no TOKENS block, no valid dispatch
-- Never call `hm_tokens` from the main agent; the writer reports the TOKENS block
-- Dispatch memory-writer BEFORE your final line of text, never as the last action
-- Never wait for, poll, or inspect the memory-writer after dispatch
-- Never use `chat_*` relationship names (system-reserved)
+**Writer contract:** node types, keys, relationship and hyperedge policy and the token contract are in `agents/memory-writer.md`. Read it when the user asks how memory is structured, never to write to the graph yourself.
