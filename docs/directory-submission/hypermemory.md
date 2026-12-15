@@ -69,7 +69,7 @@ assistant you connect.
 | `.mcp.json` is a fixed `https` URL with no `${user_config.*}` | Done |
 | `claude plugin validate ./plugins/hypermemory` passes | Run before each submission |
 | Manifest description describes the product, not instructions to Claude | Done |
-| No hidden instructions; all guidance human-readable (§2.G) | Done: skill text and two hook messages are plain text in the repo |
+| No hidden instructions; all guidance human-readable (§2.G) | Done: skill text and the hook messages are plain text in the repo |
 | No changes to Claude's behavior outside the plugin's own sessions (§1.G) | Done: removed the `CLAUDE.md` editor and the nightly scheduled task |
 | No behavioral instructions pulled from a server at run time (§2.F) | Done in the plugin: removed the nightly skill pull. Connector: the server instructions text is still served (see below) |
 | Tool calls only as requested and intended by the user (§2.D) | Each message to Claude with HyperMemory installed is the user's request for memory; the wording gives the reason instead of commanding |

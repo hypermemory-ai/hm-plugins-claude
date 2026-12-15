@@ -1,8 +1,9 @@
 """What the HyperMemory hooks share: which prompts are turns, and where the current turn starts.
 
 A turn starts at the last prompt the user typed. Background-task notifications,
-compaction summaries and tool results are not turns. A prompt of at most 80
-characters that is only a greeting or an acknowledgement needs no memory work.
+app status notes and events, compaction summaries and tool results are not
+turns. A prompt of at most 80 characters that is only a greeting or an
+acknowledgement needs no memory work.
 """
 import json
 import re
@@ -15,8 +16,19 @@ def is_lightweight(text):
     return len(text.strip()) <= 80 and bool(words) and " ".join(words) in ACKNOWLEDGEMENTS
 
 
+# Messages the client adds on its own (background-task results, app status notes and
+# events, interruption markers), not prompts the user typed.
+NOTIFICATION_TAGS = (
+    "<task-notification>",
+    "<system-reminder>",
+    "<side-sessions-event>",
+    "<ci-monitor-event>",
+    "[Request interrupted by user",
+)
+
+
 def is_notification(text):
-    return text.lstrip().startswith("<task-notification>")
+    return text.lstrip().startswith(NOTIFICATION_TAGS)
 
 
 def user_text(message):

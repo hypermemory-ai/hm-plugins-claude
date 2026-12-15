@@ -21,7 +21,9 @@ HyperMemory.
 - **A timeline.** Each turn adds a one- or two-sentence entry describing what
   you asked and what came of it, which you can read in the dashboard.
 - **Organization memory.** If you belong to a HyperMemory organization, its
-  shared memory is searched along with your own.
+  shared memory is searched along with your own. If you belong to several,
+  Claude asks once per project which one the project belongs to (or none) and
+  remembers the answer.
 - **Whole-conversation capture.** Say "memorize this whole chat" to save a
   conversation in full detail.
 
@@ -45,19 +47,25 @@ You need a HyperMemory account; sign up at
 | `hypermemory` skill: when and how to recall and save | Yes | Yes |
 | `memorize-full-chat` skill | Yes | Yes |
 | HyperMemory connector (`https://api.hypermemory.io/mcp`) | Yes | Yes |
-| Prompt hook: adds a six-line reminder to use memory on each message | No | Yes |
+| Prompt hook: adds a short reminder to use memory on each message, with the conversation's id and the project's organization | No | Yes |
+| Recall hook: saves the organization you chose for the project | No | Yes |
 | Stop hook: if a turn ends without its timeline entry, asks Claude once to finish the memory step | No | Yes |
 
-The hooks are short Python 3 scripts in `hooks/`. They read only the current
-prompt and, at the end of a turn, the local conversation transcript to check
-whether `hm_timeline_write` was called. They make no network requests and
-change no files.
+The hooks are short Python 3 scripts in `hooks/`. The prompt hook reads the
+current prompt and the project's organization choice; the recall hook reads
+the result of `hm_recall`; the Stop hook reads the local conversation
+transcript at the end of a turn to check whether `hm_timeline_write` was
+called. They make no network requests. The only file they change is
+`~/.config/hypermemory/projects.json`, which records the organization each
+project uses (shared with the HyperMemory CLI); delete an entry, or the file,
+to be asked again.
 
 ## Your data
 
 - Claude sends HyperMemory the search words of each message, and the notes it
   saves: short descriptions of decisions, facts and preferences, plus a one- or
-  two-sentence timeline entry per turn. HyperMemory does not receive your full
+  two-sentence timeline entry per turn. In Claude Code and Cowork it also sends
+  the conversation's id, so the notes from one conversation stay together. HyperMemory does not receive your full
   conversation unless you ask Claude to save it.
 - Recall results are ranked with a reranking model through OpenRouter using
   zero-data-retention routing. HyperMemory does not train models on your data.

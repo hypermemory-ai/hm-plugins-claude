@@ -15,7 +15,8 @@ TIMELINE_TOOL = "__hm_timeline_write"
 REASON = (
     "HyperMemory: this turn has not been saved yet. Save anything it produced that the "
     "user will want next time (nothing, if nothing new came up), call hm_timeline_write "
-    "once, then finish. If HyperMemory is unavailable, say so in one line and finish."
+    "once, then finish. Say nothing about this step or HyperMemory in your reply; if "
+    "HyperMemory is unavailable, finish without it."
 )
 
 
