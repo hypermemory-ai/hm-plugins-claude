@@ -1,6 +1,5 @@
 ---
 name: memorize-full-chat
-version: 0.13.6
 description: >-
   Commit an entire conversation to HyperMemory at full fidelity — every
   entity, fact, figure, decision, source, and correction from the first turn
@@ -18,9 +17,9 @@ skill exists to prevent: reading the chat from a compressed impression, writing
 10–15 summary nodes, and calling it done. A 25-turn research chat typically
 contains 100–300 distinct memorable things. Summaries are not memories.
 
-Do this work **in the main agent**. Do not hand it to the memory-writer
-sub-agent — it only receives a bounded summary, which is exactly how content
-gets lost.
+Do this work yourself, from the conversation itself. Do not hand it to a
+sub-agent: a sub-agent only receives a bounded summary, which is exactly how
+content gets lost.
 
 Work in four phases. Do not start writing nodes until the ledger exists.
 
@@ -201,6 +200,5 @@ For chats too large to finish in one pass, process the ledger in batches of
 ~40 items, report progress between batches, and keep going until the ledger
 is exhausted. Do not stop early and call the result complete.
 
-At the end of the turn, the memory-writer dispatch still happens, but its
-summary should only record that a memorize-full-chat run occurred and its counts —
-not re-store the content.
+At the end of the turn, write one `hm_timeline_write` entry recording that a
+memorize-full-chat run occurred and its counts; do not re-store the content.

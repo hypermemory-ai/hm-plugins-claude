@@ -1,33 +1,12 @@
 {
-  "description": "HyperMemory plugin \u2014 CLAUDE.md setup and nightly update task at session start, skill injected every prompt, writer dispatch required at stop",
+  "description": "HyperMemory: a short memory reminder on each prompt, and one request to finish the memory step if a turn ends without it",
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/setup-claude-md.py\"",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/setup-nightly-update.py\" \"${CLAUDE_PLUGIN_ROOT}\"",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-skill.sh\" \"${CLAUDE_PLUGIN_ROOT}\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "UserPromptSubmit": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/inject-skill.sh\" \"${CLAUDE_PLUGIN_ROOT}\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-reminder.py\"",
             "timeout": 10
           }
         ]
@@ -38,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/require-writer.py\"",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check-turn.py\"",
             "timeout": 10
           }
         ]

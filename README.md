@@ -51,7 +51,7 @@ installable Claude Code plugins:
 
 | Plugin | Current version | Purpose |
 | --- | ---: | --- |
-| **HyperMemory** | `2.17.3` | Persistent personal and project memory, relationship-aware recall, delegated writes, timeline logging, and token telemetry |
+| **HyperMemory** | `3.0.0` | Persistent personal and project memory: relationship-aware recall before each reply, saving of decisions, facts and preferences, and a per-turn timeline |
 | **HyperColab** | `2.8.5` | Shared project context, work ownership, path claims, project timelines, and multi-agent collision prevention |
 
 The marketplace is named `hypermemory-plugins`. A marketplace is a catalog and
@@ -86,7 +86,7 @@ coordination, add coordination only where needed, or run both together.
 | Hosted OAuth MCP | Yes (production) | Yes (staging) |
 | Bundled skill | Yes | Yes |
 | Claude Code lifecycle hooks | Yes | Yes |
-| Packaged sub-agent role contract | Memory writer | Coordination writer |
+| Packaged sub-agent role contract | No | Coordination writer |
 | Relationship-aware graph | Personal and cross-session | Project-scoped |
 | Chronological timeline | Conversation and decision timeline | Development activity timeline |
 | Weighted activity segmentation | Yes | No |
@@ -95,12 +95,15 @@ coordination, add coordination only where needed, or run both together.
 
 ## Supported surfaces
 
+Plugins added from **Customize > Plugins** in Claude are saved to the account
+and work in Claude chat, Cowork and Claude Code. Chat runs a plugin's skills
+and its connector; it ignores hooks and agents.
+
 | Surface | HyperMemory | HyperColab |
 | --- | --- | --- |
-| Claude Code CLI | Full behavior after MCP authorization | Full behavior after MCP authorization |
-| Claude Code Desktop app | Full behavior — shares plugin config with CLI | Full behavior — shares plugin config with CLI |
-| Claude Desktop (Electron app) | MCP only — no hooks, agents, or skills; best-effort via CLAUDE.md | MCP only — same limitations as HyperMemory |
-| claude.ai (web) | MCP only — same limitations as Claude Desktop | MCP only — same limitations as Claude Desktop |
+| Claude Code CLI and Desktop Code tab | Skills, connector and hooks | Full behavior after MCP authorization |
+| Cowork | Skills, connector and hooks | Skills, connector, hooks and agent |
+| Claude chat (web, desktop, mobile) | Skills and connector | Skills and connector |
 
 ## Quick start
 
@@ -169,66 +172,46 @@ Join this HyperColab project, sync active work, and claim the files needed for m
 
 ## HyperMemory
 
-HyperMemory adds durable, relationship-aware memory to Claude Code. It is
-designed to recall the right context before a response and preserve important
-knowledge after the requested work is complete.
+HyperMemory adds durable, relationship-aware memory to Claude. Claude recalls
+the relevant context before each reply and saves what the turn produced before
+it finishes. The plugin's own README,
+[plugins/hypermemory/README.md](plugins/hypermemory/README.md), is the
+user-facing description used for the Anthropic plugin directory.
 
 ### Included components
 
 | Component | Path | Responsibility |
 | --- | --- | --- |
-| Plugin manifest | `plugins/hypermemory/.claude-plugin/plugin.json` | Identity, version, discovery metadata, and MCP declaration |
+| Plugin manifest | `plugins/hypermemory/.claude-plugin/plugin.json` | Identity, version, license and discovery metadata |
 | MCP configuration | `plugins/hypermemory/.mcp.json` | Connects to the hosted production MCP over HTTP |
-| Skill | `plugins/hypermemory/skills/hypermemory/` | v0.13.6 protocol — recall before every response (with organization memory and the caller's access to it), memory-writer dispatch with a sectioned SUMMARY (request, user rules, decisions, findings, done, changed old → new, corrections, details) and a complete TOKENS block, and tool reference |
+| Skill | `plugins/hypermemory/skills/hypermemory/` | When and how to recall and save: recall before answering, save new rules, preferences, decisions, goals, procedures and facts before finishing, one timeline entry per turn, organization memory access |
 | Skill | `plugins/hypermemory/skills/memorize-full-chat/` | On-demand `/hypermemory:memorize-full-chat` — commits a whole conversation as one node per entity with peer cross-links |
-| Lifecycle hooks | `plugins/hypermemory/hooks/hooks.json` | At session start, adds the HyperMemory block where it is missing to the user-level `~/.claude/CLAUDE.md`, the session's project `CLAUDE.md` and the `CLAUDE.md` of every project Claude Code knows (`setup-claude-md.py`), and schedules the nightly update task through the Claude app when it is missing (`setup-nightly-update.py`); injects the full HyperMemory skill at session start and on every prompt (`inject-skill.sh`); blocks a turn from ending without a memory-writer dispatch followed by closing text (`require-writer.py`) — see [docs/enforcement-hooks.md](plugins/hypermemory/docs/enforcement-hooks.md) |
-| Nightly update task | `plugins/hypermemory/scheduled/` | The prompt of the `hypermemory-nightly-update` scheduled task (every night at midnight: update the plugin when it was installed from the command line, flag a gap between the server's skill and the plugin's, and update installed HyperMemory-published skills) and its helper `hm_skills.py`, which the setup hook keeps at `~/.claude/hypermemory/hm_skills.py`. The task runs while the Claude desktop app is open |
-| Memory-writer role | `plugins/hypermemory/agents/memory-writer.md` | Bounded contract for delegated storage, timeline, and telemetry work; reports tokens only from a complete TOKENS block and reports any missing field instead of estimating it |
+| Hooks | `plugins/hypermemory/hooks/` | `turn-reminder.py` adds a short reminder on each substantive prompt; `check-turn.py` asks Claude once to finish the memory step when a turn ends without `hm_timeline_write`; `turn.py` holds what both share |
 
 ### Turn lifecycle
 
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant M as Main agent
+    participant M as Claude
     participant MCP as HyperMemory MCP
-    participant W as Memory-writer sub-agent
 
     U->>M: Submit a prompt
-    Note over M: UserPromptSubmit hook injects the skill
+    Note over M: UserPromptSubmit hook adds a short reminder (Cowork, Claude Code)
     M->>MCP: hm_recall (plus hm_get_overview on the first message)
     MCP-->>M: Relationship-aware context
-    M->>M: Complete the requested work
-    M-->>U: Main response text
-    M--)W: Fire-and-forget dispatch with SUMMARY and TOKENS
-    M-->>U: Closing line
-    Note over M: Stop hook blocks the turn if the dispatch or closing line is missing
-    W->>MCP: Recall before writing
-    W->>MCP: Store or update durable knowledge
-    W->>MCP: Write one timeline entry
-    W->>MCP: Report tokens once
+    M-->>U: Response
+    M->>MCP: hm_store / hm_update for what the turn produced
+    M->>MCP: hm_timeline_write, once
+    Note over M: Stop hook asks once if the timeline entry is missing (Cowork, Claude Code)
 ```
 
-The main agent performs recall because remembered context must be available
-while reasoning about the user's request. Persistence and telemetry run in a
-fire-and-forget background memory-writer sub-agent so the main response is
-never delayed. The dispatch is never the last action: the main agent always
-follows it with a closing line. The role contract prevents recursive
-delegation.
+Claude does the recall and the saving itself, in the same turn, so the work
+runs on every surface, chat included, and costs no separate sub-agent.
 
 ### Memory operations
 
-The skill uses the HyperMemory MCP for:
-
-- graph overview and relevant recall;
-- exact-node hydration and relationship traversal;
-- durable storage and correction of existing knowledge;
-- graph relationships and orphan cleanup;
-- chronological timeline entries;
-- user-requested file storage; and
-- per-turn token telemetry.
-
-The hosted MCP currently exposes these tool families:
+The hosted MCP exposes these tool families:
 
 | Area | Tools |
 | --- | --- |
@@ -240,12 +223,13 @@ The hosted MCP currently exposes these tool families:
 | Skill distribution | `hm_skill` |
 | Telemetry | `hm_tokens` |
 
-All eighteen are the tools the server advertises through `tools/list`.
+All eighteen are the tools the server advertises through `tools/list`. The
+skill does not ask Claude to call `hm_tokens` or `hm_skill`.
 
-Writes follow canonical node types and stable keys. The writer recalls before
+Writes follow canonical node types and stable keys. Claude recalls before
 changing the graph, updates existing nodes instead of duplicating them, and
 gives each new node a specific relationship. File upload is used only when the
-user explicitly asks to store a file.
+user asks to store a file.
 
 ### OAuth and credentials
 
@@ -259,22 +243,19 @@ The server supports authorization-code OAuth, PKCE S256, refresh tokens, and
 dynamic client registration. The plugin package contains the server URL only;
 it does not contain or require a checked-in API key.
 
-### Always-on behavior and its boundary
+### How the plugin keeps memory in use
 
-HyperMemory uses three complementary layers:
+1. The skill explains why memory matters to the user and names the two moments
+   to use it: before answering and before finishing.
+2. In Cowork and Claude Code, the `UserPromptSubmit` hook adds a six-line
+   reminder to each substantive prompt.
+3. In Cowork and Claude Code, the `Stop` hook checks the local transcript for a
+   `hm_timeline_write` call in the current turn. When it is missing it asks
+   Claude once to finish the memory step; it never asks twice in a row.
+   Greetings and acknowledgements are exempt.
 
-1. The skill declares itself applicable on every turn with `enforcement: mandatory` and `trigger: every_turn`.
-2. The `SessionStart` and `UserPromptSubmit` hooks inject the full skill text,
-   so it is in context at session start, after compaction, and on every prompt.
-3. The `Stop` hook refuses to let a turn end until the main agent has
-   dispatched the `hypermemory:memory-writer` agent and written a closing line
-   after it. Short greetings and acknowledgements are exempt.
-
-This is the strongest enforcement available to an installed plugin, but it is
-not an operating-system guarantee. If the plugin is disabled, hooks are
-disabled by policy, the MCP is unavailable, or the current surface cannot spawn
-sub-agents, behavior degrades accordingly. The main agent never writes to the
-graph itself, so on a surface without sub-agents nothing is persisted.
+In Claude chat only the skill applies. The plugin changes no files outside its
+own folder and schedules no tasks.
 
 ## HyperColab
 
@@ -356,8 +337,7 @@ flowchart TB
     subgraph PersonalMemory["Durable cross-session memory"]
         HM --> HMMCP["Hosted OAuth MCP"]
         HM --> HMSkill["Always-on memory skill"]
-        HM --> HMHooks["Recall and finalization hooks"]
-        HM --> HMAgent["Memory-writer role"]
+        HM --> HMHooks["Reminder and turn-check hooks"]
     end
 
     subgraph ProjectCoordination["Project-scoped coordination"]
@@ -382,10 +362,10 @@ repository-specific coordination state.
 │   ├── hypermemory/
 │   │   ├── .claude-plugin/plugin.json  # HyperMemory manifest
 │   │   ├── .mcp.json                   # Production OAuth MCP connection
-│   │   ├── agents/                     # Memory-writer role contract
 │   │   ├── assets/                     # Marketplace icon and logo
-│   │   ├── docs/                       # Enforcement hook design notes
-│   │   ├── hooks/                      # hooks.json and its three hook scripts
+│   │   ├── hooks/                      # hooks.json, reminder and turn-check scripts
+│   │   ├── README.md                   # Plugin description for users and the directory
+│   │   ├── LICENSE                     # MIT license
 │   │   ├── skills/hypermemory/         # Memory protocol
 │   │   └── skills/memorize-full-chat/  # Whole-chat commit to the graph
 │   └── hypercolab/
@@ -407,10 +387,9 @@ according to the Claude Code plugin package layout.
 
 ## Agent role packaging
 
-Each plugin contains an `agents/` role contract and a matching skill reference:
-
-- HyperMemory uses `memory-writer` for storage, timeline, and telemetry.
-- HyperColab uses `coordination-writer` for project activity maintenance.
+HyperColab contains an `agents/` role contract and a matching skill reference:
+it uses `coordination-writer` for project activity maintenance. HyperMemory has
+no sub-agent; Claude saves memory itself.
 
 These files document the bounded role that the skill asks the host to spawn.
 They are not a separate manifest-level custom-agent registry: the skill
@@ -574,9 +553,11 @@ registry.
 
 ### Can a normal Claude Desktop user install directly from this Git URL?
 
-Claude Desktop does not support plugins. Users can manually add the MCP servers
-in Desktop settings and use a project-level `CLAUDE.md` file for best-effort
-behavior.
+Yes. In Claude (web or desktop), open **Customize > Plugins > Add > Add
+marketplace**, enter `hypermemory-ai/hm-plugins-claude`, then add the plugin and
+connect its connector. Plugins added there are saved to the account and also
+reach Cowork and Claude Code. Run **Check for updates** on the marketplace after
+a release; account marketplaces do not always resync by themselves.
 
 ### Is the MCP endpoint production?
 
