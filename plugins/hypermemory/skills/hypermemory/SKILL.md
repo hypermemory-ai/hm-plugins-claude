@@ -38,7 +38,7 @@ saved, the timeline or tokens: no "I saved this", no "from your memory", no
 "let me check". Use what recall returned as if you simply knew it, and answer
 the subject. If a HyperMemory call fails, carry on with the answer without
 mentioning it. The one exception is the organization question below, asked
-once per project.
+once per project at the end of a full answer.
 
 ## Saving
 
@@ -69,10 +69,12 @@ Members of an organization also get its memory on `hm_recall`, under
 - `write_mode`: an admin turned on organization writes; the server routes them
   and the result shows `write_target`.
 - `status: selection_required`: the user belongs to several organizations and
-  this project has none chosen yet. Ask the user once which organization this
-  project belongs to, naming the organizations the result lists, or none, and
-  wait for the answer. Then pass that `organization_id`, or `"none"`, on
-  `hm_recall`. In Claude Code and Cowork the choice is saved for the project
+  this project has none chosen yet. Answer the user's message in full first,
+  from the user's own memory, then end that reply with one question: which
+  organization this project belongs to, naming the organizations the result
+  lists, or none. Do not hold the answer back until they choose. Once they
+  answer, pass that `organization_id`, or `"none"`, on `hm_recall`, confirm the
+  choice in one short line and carry on with the subject. In Claude Code and Cowork the choice is saved for the project
   and the prompt reminder names it in every later conversation there; pass it
   on every `hm_recall`, and pass another only when the user asks to move the
   project to another organization or to personal memory. Where no reminder

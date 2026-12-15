@@ -22,8 +22,8 @@ HyperMemory.
   you asked and what came of it, which you can read in the dashboard.
 - **Organization memory.** If you belong to a HyperMemory organization, its
   shared memory is searched along with your own. If you belong to several,
-  Claude asks once per project which one the project belongs to (or none) and
-  remembers the answer.
+  Claude answers your first message, then asks once per project which one the
+  project belongs to (or none) and remembers the answer.
 - **Whole-conversation capture.** Say "memorize this whole chat" to save a
   conversation in full detail.
 

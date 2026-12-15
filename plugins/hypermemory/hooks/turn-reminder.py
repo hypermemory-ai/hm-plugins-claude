@@ -25,9 +25,10 @@ BOUND = 'This project uses the organization "{name}": pass organization_id "{org
 PERSONAL = 'This project uses personal memory only: pass organization_id "none" on every hm_recall.'
 UNBOUND = (
     "This project has no organization chosen yet. If hm_recall reports organization_memory "
-    "status selection_required, ask the user which of the organizations it lists this "
-    "project belongs to, or none, and wait for their answer; pass no organization_id until "
-    "they choose. The organization_id you pass after they answer is saved for this project."
+    "status selection_required, answer the message in full first, then end your reply by "
+    "asking which of the organizations it lists this project belongs to, or none; pass no "
+    "organization_id until they choose. The organization_id you pass after they answer is "
+    "saved for this project."
 )
 
 
