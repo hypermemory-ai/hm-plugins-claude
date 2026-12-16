@@ -29,16 +29,25 @@ HyperMemory.
 
 ## Install
 
-In Claude, Claude Desktop or Cowork, open **Customize > Plugins**, find
-HyperMemory and select **Add**. Then open the plugin's **Connectors** tab and
-connect HyperMemory. You sign in with your HyperMemory account, and Claude
-uses that sign-in for every HyperMemory request.
+In Claude (claude.ai or the Claude desktop app), open **Customize > Plugins**,
+select **Add > Add marketplace** and enter `hypermemory-ai/hm-plugins-claude`.
+Install **hypermemory**, then open the plugin's **Connectors** tab and connect
+HyperMemory. You sign in with your HyperMemory account, and Claude uses that
+sign-in for every HyperMemory request. Installed this way, the plugin works in
+Claude chat, Cowork and Claude Code.
 
-In Claude Code, run `/plugin install hypermemory@claude-plugins-official`, then
-use `/mcp` to sign in to the `hypermemory` server.
+For Claude Code on one computer only, run:
+
+```
+/plugin marketplace add hypermemory-ai/hm-plugins-claude
+/plugin install hypermemory@hypermemory-plugins
+```
+
+Then restart Claude Code and use `/mcp` to sign in to the `hypermemory` server.
 
 You need a HyperMemory account; sign up at
-[hypermemory.io](https://hypermemory.io).
+[hypermemory.io](https://hypermemory.io). Full instructions:
+[docs.hypermemory.io/plugins/claude-code](https://docs.hypermemory.io/plugins/claude-code).
 
 ## What runs where
 
@@ -76,8 +85,9 @@ to be asked again.
 
 ## Remove
 
-Remove the plugin from **Customize > Plugins** (or `/plugin uninstall
-hypermemory` in Claude Code). Your memory stays in your HyperMemory account
+Remove the plugin from **Customize > Plugins** in Claude, or run
+`/plugin uninstall hypermemory@hypermemory-plugins` for a Claude Code
+command-line install. Your memory stays in your HyperMemory account
 until you delete it there.
 
 ## Support
