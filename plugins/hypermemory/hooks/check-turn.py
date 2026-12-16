@@ -21,6 +21,7 @@ REASON = (
 
 
 def main():
+    """Read the Stop input and block the stop once when the current turn has no timeline entry."""
     hook_input = json.load(sys.stdin)
     if hook_input.get("stop_hook_active"):
         return

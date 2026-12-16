@@ -12,6 +12,7 @@ ACKNOWLEDGEMENTS = {"hey", "hello", "hi", "howdy", "thanks", "thank you", "okay"
 
 
 def is_lightweight(text):
+    """True for a short prompt that is only a greeting or an acknowledgement, such as "thanks" or "ok"."""
     words = re.sub(r"[^a-z ]+", " ", text.lower()).split()
     return len(text.strip()) <= 80 and bool(words) and " ".join(words) in ACKNOWLEDGEMENTS
 
@@ -28,10 +29,12 @@ NOTIFICATION_TAGS = (
 
 
 def is_notification(text):
+    """True for a message the client added on its own rather than one the user typed."""
     return text.lstrip().startswith(NOTIFICATION_TAGS)
 
 
 def user_text(message):
+    """The text of a user message, or None when the message carries tool results instead of a prompt."""
     content = message.get("content")
     if isinstance(content, str):
         return content
@@ -43,6 +46,7 @@ def user_text(message):
 
 
 def read_transcript(path):
+    """Every entry of the local JSONL conversation transcript at `path`; unreadable lines are skipped."""
     entries = []
     with open(path, encoding="utf-8") as transcript:
         for line in transcript:

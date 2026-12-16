@@ -33,6 +33,7 @@ UNBOUND = (
 
 
 def organization_line(cwd):
+    """The reminder sentence naming the organization the project in `cwd` uses, or asking for one."""
     binding = binding_for(project_root(cwd))
     if binding is None:
         return UNBOUND
@@ -42,6 +43,7 @@ def organization_line(cwd):
 
 
 def main():
+    """Read the UserPromptSubmit input and print the reminder as additional context."""
     hook_input = json.load(sys.stdin)
     prompt = hook_input.get("prompt") or ""
     if not prompt.strip() or is_lightweight(prompt) or is_notification(prompt):

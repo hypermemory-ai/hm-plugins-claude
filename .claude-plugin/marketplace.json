@@ -1,9 +1,9 @@
 {
   "name": "hypermemory-plugins",
-  "description": "HyperMemory AI plugins for Claude Code — cross-platform context and project coordination",
+  "description": "HyperMemory AI plugins for Claude: persistent memory and project coordination",
   "owner": {
     "name": "HyperMemory",
-    "email": "info@iiwio.com"
+    "email": "info@hypermemory.io"
   },
   "plugins": [
     {

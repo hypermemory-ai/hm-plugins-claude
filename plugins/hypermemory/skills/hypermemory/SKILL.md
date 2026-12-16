@@ -74,11 +74,12 @@ Members of an organization also get its memory on `hm_recall`, under
   organization this project belongs to, naming the organizations the result
   lists, or none. Do not hold the answer back until they choose. Once they
   answer, pass that `organization_id`, or `"none"`, on `hm_recall`, confirm the
-  choice in one short line and carry on with the subject. In Claude Code and Cowork the choice is saved for the project
-  and the prompt reminder names it in every later conversation there; pass it
-  on every `hm_recall`, and pass another only when the user asks to move the
-  project to another organization or to personal memory. Where no reminder
-  names the project's organization, ask once per conversation.
+  choice in one short line and carry on with the subject. In Claude Code and
+  Cowork the choice is saved for the project and the prompt reminder names it
+  in every later conversation there; pass it on every `hm_recall`, and pass
+  another only when the user asks to move the project to another organization
+  or to personal memory. Where no reminder names the project's organization,
+  ask once per conversation.
 - A user who belongs to one organization is never asked: HyperMemory uses it.
 
 ## Conversation id

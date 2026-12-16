@@ -60,22 +60,56 @@ You need a HyperMemory account; sign up at
 | Recall hook: saves the organization you chose for the project | No | Yes |
 | Stop hook: if a turn ends without its timeline entry, asks Claude once to finish the memory step | No | Yes |
 
-The hooks are short Python 3 scripts in `hooks/`. The prompt hook reads the
-current prompt and the project's organization choice; the recall hook reads
-the result of `hm_recall`; the Stop hook reads the local conversation
-transcript at the end of a turn to check whether `hm_timeline_write` was
-called. They make no network requests. The only file they change is
-`~/.config/hypermemory/projects.json`, which records the organization each
-project uses (shared with the HyperMemory CLI); delete an entry, or the file,
-to be asked again.
+The hooks are short Python 3 scripts in `hooks/` and need `python3` on the
+`PATH`. What each one reads, runs and writes:
+
+- **Prompt hook** (`turn-reminder.py`): reads the prompt, the conversation's
+  id and the project's organization choice. It skips greetings,
+  acknowledgements and messages the app adds on its own.
+- **Recall hook** (`record-organization.py`): reads the `organization_id`
+  Claude passed to `hm_recall` and the organization HyperMemory confirmed in
+  the result, and saves that choice for the project.
+- **Stop hook** (`check-turn.py`): reads the local conversation transcript of
+  the current turn, only to see whether `hm_timeline_write` was called. It
+  sends nothing anywhere and asks at most once per turn.
+
+To find which project a folder belongs to, the prompt and recall hooks run
+`git rev-parse --git-common-dir` in it, so every worktree of a repository
+shares one choice. The hooks make no network requests. The only file they
+change is `~/.config/hypermemory/projects.json`, which records the
+organization each project uses (shared with the HyperMemory CLI); delete an
+entry, or the file, to be asked again.
+
+## Try it
+
+After you connect, ask Claude:
+
+- "Remember that I prefer TypeScript over JavaScript for new projects."
+- "What do you remember about the pricing decision we made last month?"
+- "Catch me up on where the website redesign stands."
+- "Forget what you saved about my old address."
+- "Memorize this whole chat."
+
+## Troubleshooting
+
+- **The plugin page says Connect:** open the plugin's **Connectors** tab and
+  sign in with your HyperMemory account.
+- **Claude Code does not use memory:** run `/mcp` and check that `hypermemory`
+  is connected; sign in again if it is not.
+- **An error names `projects.json`:** the file was edited by hand and no longer
+  matches its format. Fix it as the message says, or delete it to be asked
+  again.
+
+More: [docs.hypermemory.io/plugins/claude-code](https://docs.hypermemory.io/plugins/claude-code#troubleshooting).
 
 ## Your data
 
 - Claude sends HyperMemory the search words of each message, and the notes it
   saves: short descriptions of decisions, facts and preferences, plus a one- or
   two-sentence timeline entry per turn. In Claude Code and Cowork it also sends
-  the conversation's id, so the notes from one conversation stay together. HyperMemory does not receive your full
-  conversation unless you ask Claude to save it.
+  the conversation's id, so the notes from one conversation stay together.
+  HyperMemory does not receive your full conversation unless you ask Claude to
+  save it.
 - Recall results are ranked with a reranking model through OpenRouter using
   zero-data-retention routing. HyperMemory does not train models on your data.
 - You can view, edit, export and delete any memory in the dashboard, or ask
@@ -92,7 +126,11 @@ until you delete it there.
 
 ## Support
 
-Email [info@hypermemory.io](mailto:info@hypermemory.io). Security reports:
-see [SECURITY.md](https://github.com/hypermemory-ai/hm-plugins-claude/blob/main/SECURITY.md).
+Open an issue at
+[github.com/hypermemory-ai/hm-plugins-claude/issues](https://github.com/hypermemory-ai/hm-plugins-claude/issues)
+or email [info@hypermemory.io](mailto:info@hypermemory.io). Report security
+problems privately, as
+[SECURITY.md](https://github.com/hypermemory-ai/hm-plugins-claude/blob/main/SECURITY.md)
+describes.
 
 Licensed under the MIT License; see [LICENSE](LICENSE).

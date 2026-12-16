@@ -33,6 +33,7 @@ class ProjectsFileError(Exception):
 
 
 def bindings_path():
+    """The per-user bindings file shared with the HyperMemory CLI."""
     return Path.home() / ".config" / "hypermemory" / "projects.json"
 
 
@@ -66,6 +67,7 @@ def project_root(cwd):
 
 
 def _invalid(path, problem):
+    """The error for a bindings file that fails validation, telling the user how to recover."""
     return ProjectsFileError(f"{path} {problem}; fix it, or delete it so HyperMemory asks again")
 
 
@@ -104,6 +106,7 @@ def load_bindings():
 
 
 def binding_for(root):
+    """The saved choice for the project at `root`, or None when it has none yet."""
     return load_bindings().get(str(root))
 
 

@@ -1,6 +1,7 @@
 {
   "name": "hypermemory",
-  "version": "3.1.2",
+  "displayName": "HyperMemory",
+  "version": "3.2.0",
   "description": "Persistent memory for Claude. HyperMemory brings the relevant parts of your knowledge graph into each reply and saves the decisions, facts and preferences that come up, so every conversation builds on the last.",
   "author": {
     "name": "HyperMemory AI",
@@ -10,5 +11,16 @@
   "homepage": "https://hypermemory.io",
   "repository": "https://github.com/hypermemory-ai/hm-plugins-claude",
   "license": "MIT",
-  "keywords": ["memory", "knowledge-graph", "mcp", "recall", "context"]
+  "keywords": [
+    "memory",
+    "knowledge-graph",
+    "mcp",
+    "recall",
+    "context"
+  ],
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://docs.hypermemory.io/plugins/claude-code",
+  "supportUrl": "https://github.com/hypermemory-ai/hm-plugins-claude/issues",
+  "privacyPolicyUrl": "https://hypermemory.io/privacy",
+  "termsOfServiceUrl": "https://hypermemory.io/terms"
 }

@@ -8,20 +8,30 @@ Submission portal: `claude.ai/directory/manage`. Policy:
 [Anthropic Software Directory Policy](https://support.claude.com/en/articles/13145358).
 Publishing guide: <https://claude.com/docs/directory/publish>.
 
-## Status
+## Status (audited 2026-12-16 against the published requirements)
+
+Sources read: [Plugin pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist),
+[Submit your plugin](https://claude.com/docs/plugins/submit),
+[Connector pre-submission checklist](https://claude.com/docs/connectors/building/review-criteria),
+[Submit a connector](https://claude.com/docs/connectors/building/submission),
+[Authentication](https://claude.com/docs/connectors/building/authentication),
+[Plugin manifest reference](https://code.claude.com/docs/en/plugins-reference),
+[Platform support](https://claude.com/docs/plugins/platform-support) and the
+Software Directory Policy.
 
 | Area | State |
 | --- | --- |
-| Plugin package (this branch) | Rewritten as 3.0.0: neutral manifest, reason-first skill, no sub-agent, no CLAUDE.md edits, no scheduled task, README and LICENSE in the plugin folder |
-| Connector: server instructions | **Open.** The server still sends the "MANDATORY PROTOCOL" text from `rust/contracts/memory-api-v1.json` in the main repo |
-| Connector: tool descriptions | **Open.** Several still use coercive wording (see below) |
-| Connector: tool annotations | **Open.** No tool declares `title`, `readOnlyHint` or `destructiveHint` |
+| Plugin package (3.2.0) | Passes `claude plugin validate --strict`; every checklist row below checked |
+| Expected scan result | **Held for a reviewer**: the hooks run Python files, which the validator does not read through ("Scripts the validator couldn't follow"). A hold is not a rejection; a reviewer reads the code |
+| Connector: server instructions | **Open, blocks approval.** Live text still says "MANDATORY PROTOCOL — execute every turn, no exceptions" and "never tell the user otherwise" (`rust/contracts/memory-api-v1.json` in the main repo) |
+| Connector: tool annotations | **Open, blocks approval.** No tool declares `title`, `readOnlyHint` or `destructiveHint` (policy 5E) |
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
-| Privacy policy | **Needs additions** (see below); page exists at <https://hypermemory.io/privacy> |
-| Reviewer test account | **Open.** Needs a populated account |
+| Privacy policy | Exists (last updated 2026-11-03) and covers the MCP server and OpenRouter reranking; does not yet describe per-turn timeline entries or what an AI assistant sends |
+| Reviewer test account | **Open.** Needs a populated account (policy 3D) |
 | Submitting account | **Decision for Ken** (see Decisions) |
+| Policy 1G reading | **Risk for Ken to weigh.** 1G forbids storing conversation content "to build user profiles" or to change Claude's behaviour across sessions. Persistent memory is the product, so expect the reviewer to ask; the listing and README state plainly what is stored and that the user controls it |
 
-Order: submit the connector first, then the plugin paired with it.
+Order: fix and resubmit the connector first, then submit the plugin paired with it.
 
 ## Listing copy
 
@@ -60,19 +70,33 @@ assistant you connect.
 
 ## Plugin package checklist
 
-| Requirement | State |
+| Requirement (source) | State |
 | --- | --- |
-| One plugin folder per submission: `plugins/hypermemory` | Done |
-| README of 40+ words inside the plugin folder | Done |
-| LICENSE inside the plugin folder; `license` in `plugin.json` | Done (MIT) |
-| No `.DS_Store`, no top-level `bin/` | Done (check before submitting: `find plugins/hypermemory -name .DS_Store`) |
-| `.mcp.json` is a fixed `https` URL with no `${user_config.*}` | Done |
-| `claude plugin validate ./plugins/hypermemory` passes | Run before each submission |
-| Manifest description describes the product, not instructions to Claude | Done |
-| No hidden instructions; all guidance human-readable (§2.G) | Done: skill text and the hook messages are plain text in the repo |
-| No changes to Claude's behavior outside the plugin's own sessions (§1.G) | Done: removed the `CLAUDE.md` editor and the nightly scheduled task |
-| No behavioral instructions pulled from a server at run time (§2.F) | Done in the plugin: removed the nightly skill pull. Connector: the server instructions text is still served (see below) |
-| Tool calls only as requested and intended by the user (§2.D) | Each message to Claude with HyperMemory installed is the user's request for memory; the wording gives the reason instead of commanding |
+| Folder with `.claude-plugin/plugin.json`; one plugin per submission: `plugins/hypermemory` | Done |
+| `name` lowercase, not reserved, not presented as official | Done: `hypermemory` |
+| `description`, `author`, `version` set; version raised each release | Done: 3.2.0 |
+| Listing fields `displayName`, `icon`, `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, `termsOfServiceUrl` | Done; every URL returns 200 |
+| README of 40+ words outside code blocks, in the plugin folder | Done (about 900 words) |
+| README describes everything the plugin runs, sends or fetches | Done: each hook's inputs, the `git rev-parse` call, the one file written, what HyperMemory receives |
+| LICENSE file and `license` field | Done (MIT) |
+| Only text files and complete PNG images; each text file under 256 KiB; under 512 files | Done: 13 files, one PNG |
+| No `.DS_Store`, symlinks, submodules, LFS, `bin/`, compiled files | Done; `.DS_Store` and `__pycache__/` are git-ignored |
+| No bundled image referenced from hooks or scripts | Done; `logo.png` (an unused copy of the icon) removed |
+| `.mcp.json` valid, `type: http`, absolute `https://` URL, no credentials | Done |
+| `hooks/hooks.json` valid, only documented events, not listed in `plugin.json` | Done |
+| Hook commands: paths only from `${CLAUDE_PLUGIN_ROOT}`, no other variable, substitution, wildcard or inline program | Done |
+| No launchers, package installs or registry config | Done: standard-library Python only |
+| Skill front matter valid; `description` a single string | Done |
+| No hidden or encoded instructions; all guidance human-readable (2G) | Done |
+| No behavioural instructions pulled from a server (2F) | Done in the plugin; see connector instructions above |
+| No reading of Claude's chat history to extract it (1G) | Done: `memorize-full-chat` now works from the conversation in context and never opens transcript files. The Stop hook reads the current turn of the local transcript only for tool names and sends nothing; disclosed in the README |
+| No changes outside the plugin's own work (1G) | Done: no `CLAUDE.md` edits, no scheduled tasks; the repository's old root `CLAUDE.md` with the 2.x "mandatory" block is deleted |
+| Three or more example prompts (3E) | Done: README "Try it" and the listing copy |
+| Troubleshooting documented (3C) | Done: README and docs.hypermemory.io/plugins/claude-code#troubleshooting |
+| Tests | `python3 -m unittest discover -s tests` (18 tests, outside the plugin folder so they are not installed) |
+
+Re-check before each submission: `claude plugin validate --strict ./plugins/hypermemory`,
+then the portal's Validate step, which applies more rules than the CLI.
 
 ## Connector changes needed (main repo)
 
@@ -150,11 +174,5 @@ subprocessors and zero-data-retention routing. Add:
    from the skill the server serves through `hm_skill` (0.13.6). The rule that
    every channel carries one skill version needs a decision: serve this text
    from the server too, or treat the directory skill as its own variant.
-4. **Existing 2.x installs.** Version 2.x wrote a HyperMemory block into users'
-   `CLAUDE.md` files, scheduled a nightly task in the Claude app and kept
-   `~/.claude/hypermemory/hm_skills.py`. Upgrading to 3.0.0 leaves all three in
-   place, and the `CLAUDE.md` block tells Claude to dispatch a memory writer that
-   3.0.0 no longer has. Existing customers need removal steps, or a one-time
-   cleanup release.
-5. **Release.** This branch is not merged. Merging it into `main` updates every
-   customer who installed from this marketplace.
+4. **Existing 2.x installs.** Resolved: docs.hypermemory.io/plugins/claude-code
+   ("Upgrading from version 2") gives the removal steps.

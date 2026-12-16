@@ -12,10 +12,11 @@ tokens or personal data.
 - HyperMemory MCP authentication uses OAuth. The plugin contains no API key or
   bearer token.
 - Non-managed plugin hooks require explicit trust in Claude Code.
-- HyperMemory token telemetry parses counters only and must not upload chat or
-  source content.
-- The memory-writer sub-agent operates under a bounded role contract. It does
-  not expand permissions beyond those of the parent agent.
+- The HyperMemory hooks make no network requests. They read the prompt, the
+  `hm_recall` result and the local transcript of the current turn, and the only
+  file they write is `~/.config/hypermemory/projects.json`, created with
+  owner-only permissions.
+- The HyperMemory plugin has no sub-agent and sends no usage telemetry.
 
 ## Supported versions
 

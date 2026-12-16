@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="plugins/hypermemory/assets/logo.png" alt="HyperMemory logo" width="112" />
+  <img src="plugins/hypermemory/assets/icon.png" alt="HyperMemory logo" width="112" />
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="plugins/hypercolab/assets/logo.png" alt="HyperColab logo" width="112" />
 </p>
@@ -254,8 +254,9 @@ it does not contain or require a checked-in API key.
    Claude once to finish the memory step; it never asks twice in a row.
    Greetings and acknowledgements are exempt.
 
-In Claude chat only the skill applies. The plugin changes no files outside its
-own folder and schedules no tasks.
+In Claude chat only the skill applies. The only file the plugin changes
+outside its own folder is `~/.config/hypermemory/projects.json`, where the
+recall hook saves the organization each project uses; it schedules no tasks.
 
 ## HyperColab
 
@@ -362,7 +363,7 @@ repository-specific coordination state.
 │   ├── hypermemory/
 │   │   ├── .claude-plugin/plugin.json  # HyperMemory manifest
 │   │   ├── .mcp.json                   # Production OAuth MCP connection
-│   │   ├── assets/                     # Marketplace icon and logo
+│   │   ├── assets/icon.png             # Directory listing icon
 │   │   ├── hooks/                      # hooks.json, reminder and turn-check scripts
 │   │   ├── README.md                   # Plugin description for users and the directory
 │   │   ├── LICENSE                     # MIT license
@@ -375,8 +376,8 @@ repository-specific coordination state.
 │       ├── assets/                     # Marketplace icon and logo
 │       ├── hooks/hooks.json            # Claude Code coordination hooks
 │       └── skills/hypercolab/          # Coordination workflow and references
-├── assets/                             # Shared logo assets
 ├── SECURITY.md                         # Vulnerability reporting and boundaries
+├── tests/                              # Unit tests for the HyperMemory hooks
 ├── LICENSE                             # MIT license
 └── README.md
 ```

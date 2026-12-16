@@ -70,45 +70,26 @@ connection between two siblings, the shared category edge is enough.
 
 ---
 
-## Phase 1 — Get the full source
+## Phase 1 — Read the conversation
 
-Your context may be compacted; earlier turns may only survive as a summary.
-Never work from that summary when the raw transcript is available.
+Work from the conversation as it stands in your context, from the first turn
+to the last. Tool results matter: in research chats, most of the facts live in
+fetched pages and search results, not in the assistant's prose.
 
-**Claude Code:** the transcript is a JSONL file that keeps every turn even
-after compaction. Export it to a readable file:
+If part of the conversation has been compacted or summarized, you can no
+longer see it verbatim. Tell the user which range that is before you start,
+work from what remains, and list the range as lost in your report. Do not open
+transcript or history files to recover it.
 
-```bash
-dir="$HOME/.claude/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')"
-f="$dir/$(ls -t "$dir" | grep '\.jsonl$' | head -1)"
-jq -r 'select(.type=="user" or .type=="assistant") | select(.isSidechain!=true)
-  | .message as $m
-  | ($m.content | if type=="string" then [{type:"text",text:.}] else . end)[]
-  | if .type=="text" then "\n### \($m.role|ascii_upcase)\n\(.text)"
-    elif .type=="tool_use" then "\n[tool_use \(.name)] \(.input|tostring|.[0:400])"
-    elif .type=="tool_result" then "\n[tool_result] \((.content|if type=="string" then . else (map(.text? // "")|join(" ")) end)|.[0:6000])"
-    else empty end' "$f" > transcript.md
-wc -l transcript.md
-```
-
-Write `transcript.md` to the scratchpad directory if one exists. The newest
-`.jsonl` in the project directory is the current session. Tool results matter:
-in research chats, most of the facts live in fetched pages and search results,
-not in the assistant's prose.
-
-**No transcript file (Claude Desktop, claude.ai, other clients):** work from
-the conversation in context. If any part of it has been compacted or
-summarized, tell the user which range you can no longer see verbatim.
-
-Read the source in order, in chunks (roughly 5 turns or 400 lines at a
-time). Do not skim.
+Read in order, in chunks of roughly five turns. Do not skim.
 
 ---
 
 ## Phase 2 — Build the ledger
 
-For each chunk, extract every item worth remembering into a ledger file
-(`ledger.md` in the scratchpad). One line per item:
+For each chunk, extract every item worth remembering into a ledger: one
+line per item. Keep it in a scratch file if your environment has one, otherwise
+in your working notes. Example line:
 
 ```
 T07 | person   | person_manase_dosan   | physician 1507–1594, founded Keiteki-in, 3000+ students | -> concept_ri_zhu_medicine, place_kyoto
@@ -155,17 +136,17 @@ turn. Tell the user the total ledger count before writing.
    - a **self-contained description**: someone reading only this node, cold,
      understands what it is and why it matters, with the chat's specifics
      (names, numbers, dates) intact;
-   - a **data payload** matching the type conventions in the main
-     `hypermemory` skill (or a recalled node of the same type);
+   - a **data payload** with the specifics (figures, dates, IDs, URLs), as
+     the Saving section of the `hypermemory` skill describes;
    - **at least one relationship to a peer**, not just to a hub. Use the peer
      column from the ledger. The relationship says *why* they connect.
 4. Create one topic/project hub node for the conversation's subject, if none
    exists, as an entry point. Hubs are entry points; cross-links are the graph.
 5. After all nodes exist, a second pass with `hm_add_relationships` for
    cross-links whose targets didn't exist yet when their source was stored.
-6. When a sustained topic produced 5+ nodes, one hyperedge naming the higher
-   concept (e.g. `{topic}_research_corpus`), following the hyperedge policy.
-   Never create `chat_*` relationships.
+6. When a sustained topic produced 5+ nodes, add one hyperedge naming the
+   higher concept (e.g. `{topic}_research_corpus`) with the member keys in
+   `participant_keys`. Never create `chat_*` relationships.
 
 Keys describe what a thing is (`person_manase_dosan`), never how it was found
 (`research_item_12`, `chat_topic_3`).
@@ -183,7 +164,7 @@ Keys describe what a thing is (`person_manase_dosan`), never how it was found
 3. `hm_list_orphans` — connect or delete every orphan you created.
 4. Spot-check recall: run 3–5 `hm_recall` queries on specific facts from
    early, middle, and late in the chat. If a fact doesn't come back, fix the
-   node's description or `search_text`.
+   node's description, or its `search_text` with `hm_update`.
 5. Report to the user:
    - turns covered (and any range lost to compaction),
    - ledger items → nodes created / nodes updated / edges added / hyperedges,

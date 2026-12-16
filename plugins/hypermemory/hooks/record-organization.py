@@ -33,6 +33,7 @@ def confirmed_choice(organization_id, response):
 
 
 def main():
+    """Read the PostToolUse input for hm_recall and save a confirmed organization choice."""
     hook_input = json.load(sys.stdin)
     organization_id = (hook_input.get("tool_input") or {}).get("organization_id")
     if not isinstance(organization_id, str) or not organization_id:
