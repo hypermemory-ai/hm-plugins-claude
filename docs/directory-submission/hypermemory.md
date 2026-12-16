@@ -26,7 +26,7 @@ Software Directory Policy.
 | Connector: server instructions | Done 2026-12-16 (main `8e1ab773`, live): neutral text; the "MANDATORY PROTOCOL" and "never tell the user" wording is gone from the instructions and every tool description |
 | Connector: tool annotations | Done 2026-12-16: all 18 tools declare `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; the contract refuses to load without them |
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
-| Privacy policy | Exists (last updated 2026-11-03) and covers the MCP server and OpenRouter reranking; does not yet describe per-turn timeline entries or what an AI assistant sends |
+| Privacy policy | Done 2026-12-16: describes what a connected AI assistant sends, the timeline entries, token usage reports and their retention; sign-in is email and password only |
 | Reviewer test account | **Open.** Needs a populated account (policy 3D) |
 | Submitting account | **Decision for Ken** (see Decisions) |
 | Policy 1G reading | **Risk for Ken to weigh.** 1G forbids storing conversation content "to build user profiles" or to change Claude's behaviour across sessions. Persistent memory is the product, so expect the reviewer to ask; the listing and README state plainly what is stored and that the user controls it |
@@ -114,19 +114,23 @@ that against policy 2F (pulling behavioural instructions from external
 sources); its description says the content is a file to install, not an
 instruction for the current conversation.
 
-## Privacy policy additions
+## Privacy policy (updated 2026-12-16)
 
-The policy (last updated 2026-11-03) covers memory data, retention (production
-copies deleted within 30 days of a deletion request, backups within 90),
-subprocessors and zero-data-retention routing. Add:
+hypermemory.io/privacy, last updated December 16, 2026 (hypermemory-www
+1fb421d), now states:
 
-- That AI assistants such as Claude connect to HyperMemory through its MCP
-  connector, and what they send: the search words of each message, the notes
-  they save, and a one- or two-sentence timeline entry per turn. Full
-  conversations are stored only when the user asks.
-- Token usage reports (`hm_tokens`) that other HyperMemory clients send: what
-  they contain and what they are used for.
-- The reranking provider used for recall, by name.
+- Sign-in is email and password only; passwords are stored as salted hashes.
+- What a connected AI assistant sends: search words from the user's messages,
+  the notes it saves, a one- or two-sentence timeline entry per turn, the
+  conversation id and the organization id. HyperMemory never receives
+  conversations or transcripts.
+- That the Claude plugin's scripts run locally and send nothing.
+- The per-turn token usage reports and what they feed.
+- That organization members read the organization's shared memory.
+- Retention: timeline entries are deleted with memory data; usage reports with
+  the account, anonymised in a surviving organization's totals.
+
+The Terms (section 3) also say email and password only.
 
 ## Reviewer test plan
 

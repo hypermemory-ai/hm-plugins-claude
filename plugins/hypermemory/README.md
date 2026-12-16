@@ -24,8 +24,9 @@ HyperMemory.
   shared memory is searched along with your own. If you belong to several,
   Claude answers your first message, then asks once per project which one the
   project belongs to (or none) and remembers the answer.
-- **Whole-conversation capture.** Say "memorize this whole chat" to save a
-  conversation in full detail.
+- **Whole-conversation capture.** Say "memorize this whole chat" and Claude
+  saves the facts, decisions and sources from the whole conversation as
+  separate notes. The conversation itself is never sent.
 
 ## Install
 
@@ -108,8 +109,8 @@ More: [docs.hypermemory.io/plugins/claude-code](https://docs.hypermemory.io/plug
   saves: short descriptions of decisions, facts and preferences, plus a one- or
   two-sentence timeline entry per turn. In Claude Code and Cowork it also sends
   the conversation's id, so the notes from one conversation stay together.
-  HyperMemory does not receive your full conversation unless you ask Claude to
-  save it.
+  HyperMemory never receives your conversation or its transcript, even when
+  you ask Claude to memorize a whole chat: it gets only these notes.
 - Recall results are ranked with a reranking model through OpenRouter using
   zero-data-retention routing. HyperMemory does not train models on your data.
 - You can view, edit, export and delete any memory in the dashboard, or ask
