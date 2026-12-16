@@ -28,7 +28,7 @@ Software Directory Policy.
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
 | Privacy policy | Done 2026-12-16: describes what a connected AI assistant sends, the timeline entries, token usage reports and their retention; sign-in is email and password only |
 | Reviewer test account | **Open.** A sandbox account filled with sample data (policy 3D). Credentials never go in the portal: for a Verified review a reviewer emails the contact for test access |
-| Submitting account | **Decision for Ken** (see Decisions) |
+| Submitting account | Decided 2026-12-16: Ken's own Claude Pro account. The listing stays with that account; moving it to a company later means emailing directory@anthropic.com |
 | Policy 1G reading | **Risk for Ken to weigh.** 1G forbids storing conversation content "to build user profiles" or to change Claude's behaviour across sessions. Persistent memory is the product, so expect the reviewer to ask; the listing and README state plainly what is stored and that the user controls it |
 
 Order: submit the connector first, then the plugin paired with it. The docs ask for the
@@ -207,9 +207,11 @@ The Terms (section 3) also say email and password only.
 
 ## Decisions for Ken
 
-1. **Submitting account.** The listing belongs to whoever submits first, and
-   the repository folder cannot be changed afterwards. Submit from the company
-   organization if others will manage the listing.
+1. **Submitting account.** Decided 2026-12-16: Ken submits from his own Claude
+   Pro account. That account needs GitHub connected on claude.ai with push
+   access to `hypermemory-ai/hm-plugins-claude`. The listing and the repository
+   folder stay with it; a later move to a company organization goes through
+   directory@anthropic.com.
 2. **Token reporting.** The 3.0.0 skill does not ask Claude to call
    `hm_tokens`; that was the memory writer's job. Dashboard token usage for
    directory users will be empty unless reporting comes back in another form.
