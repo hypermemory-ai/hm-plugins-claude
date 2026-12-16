@@ -27,11 +27,13 @@ Software Directory Policy.
 | Connector: tool annotations | Done 2026-12-16: all 18 tools declare `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; the contract refuses to load without them |
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
 | Privacy policy | Done 2026-12-16: describes what a connected AI assistant sends, the timeline entries, token usage reports and their retention; sign-in is email and password only |
-| Reviewer test account | **Open.** Needs a populated account (policy 3D) |
+| Reviewer test account | **Open.** A sandbox account filled with sample data (policy 3D). Credentials never go in the portal: for a Verified review a reviewer emails the contact for test access |
 | Submitting account | **Decision for Ken** (see Decisions) |
 | Policy 1G reading | **Risk for Ken to weigh.** 1G forbids storing conversation content "to build user profiles" or to change Claude's behaviour across sessions. Persistent memory is the product, so expect the reviewer to ask; the listing and README state plainly what is stored and that the user controls it |
 
-Order: fix and resubmit the connector first, then submit the plugin paired with it.
+Order: submit the connector first, then the plugin paired with it. The docs ask for the
+server to be submitted as a connector; they do not require its approval before the
+plugin is submitted.
 
 ## Listing copy
 
@@ -67,6 +69,65 @@ assistant you connect.
 **Links:** website <https://hypermemory.io>, privacy
 <https://hypermemory.io/privacy>, terms <https://hypermemory.io/terms>, support
 `info@hypermemory.io`, source <https://github.com/hypermemory-ai/hm-plugins-claude>.
+
+## Portal answers: MCP connector
+
+Portal: `claude.ai/directory/manage` → MCP connector. Read on 2026-12-16 from
+[Submit a connector](https://claude.com/docs/connectors/building/submission)
+and [Authentication](https://claude.com/docs/connectors/building/authentication).
+
+| Step | Answer |
+| --- | --- |
+| Connection | `https://api.hypermemory.io/mcp`, one URL for every user |
+| Tools | Synced from the server; all 18 carry a title and every hint, so none should be flagged |
+| Server name (100 chars) | HyperMemory |
+| One-liner (200 chars) | Persistent memory for Claude that you own and can edit. |
+| Description (2,000 chars) | The long description under Listing copy (about 600 characters) |
+| Categories (1 to 5) | Productivity, plus a knowledge or notes category if the portal offers one |
+| Documentation URL | https://docs.hypermemory.io/plugins/claude-code |
+| Privacy policy URL | https://hypermemory.io/privacy |
+| Support contact | info@hypermemory.io |
+| Icon | `plugins/hypermemory/assets/icon.png` (256 × 256 PNG, transparent) |
+| Listing URL slug | `hypermemory` (permanent once published) |
+| Primary use cases | Recall earlier decisions, preferences and project history; save new decisions and facts; catch up on a project; forget a saved item; save a whole chat as notes |
+| Needed before connecting | A HyperMemory account (sign up at hypermemory.io) |
+| Reads or writes | Both |
+| Company | **Ken to confirm** the legal company name; website https://hypermemory.io; primary contact for review updates |
+| Authentication requirement | Always required |
+| Authentication methods | OAuth 2.1: authorization code with PKCE S256, refresh tokens, dynamic client registration and client ID metadata documents. No client ID or secret for Anthropic to hold |
+| Redirect URIs | `https://claude.ai/api/mcp/auth_callback` and Claude Code's loopback `http://localhost/callback` on any port; both already work (the claude.ai connector and the plugin sign in today) |
+| Data handling | Our own API; no personal health data; no sponsored content |
+| Test & launch | Run every tool once on the reviewer account before ticking this |
+| Compliance | Seven acknowledgements. The "conversation data collection" one is where the 1G risk above sits: HyperMemory stores the notes Claude saves, never the conversation |
+
+Server checks measured on 2026-12-16: unauthenticated `POST /mcp` returns
+`401` with `WWW-Authenticate: Bearer resource_metadata=…`; both
+`/.well-known/oauth-protected-resource` paths and
+`/.well-known/oauth-authorization-server` answer with the values above.
+
+## Portal answers: plugin
+
+Portal: `claude.ai/directory/manage` → Plugin bundle. Read on 2026-12-16 from
+[Submit your plugin](https://claude.com/docs/plugins/submit). Listing text
+comes from `plugin.json` and the README, not from the form.
+
+| Step | Answer |
+| --- | --- |
+| Repository | `hypermemory-ai/hm-plugins-claude` (public) |
+| Plugin path | `plugins/hypermemory` |
+| Branch or tag | `main` |
+| Reads or stores personal data | Yes: the notes Claude saves to the user's own HyperMemory account, which can include personal details the user shares |
+| Sends data to services other than its declared connectors | No. The hooks run locally and send nothing |
+| How long data is kept | Until the user deletes it or the account; deleted from production within 30 days and from backups within 90 days |
+| Intended for people under 18 | No |
+| Contact email | info@hypermemory.io |
+| Acknowledgements | All four |
+| Update delivery | GitHub push webhook |
+| Auto-publish passing versions | Off, so each new version waits for a person to publish it (policy 3H asks to report material changes) |
+
+The GitHub account connected on claude.ai must be the submitting account's and
+able to push to the repository. Up to 10 submissions per 24 hours, drafts
+included.
 
 ## Plugin package checklist
 
@@ -136,8 +197,9 @@ The Terms (section 3) also say email and password only.
 
 1. Create a reviewer account and fill it with a small realistic graph: a user
    profile, two projects, a few decisions, preferences and people.
-2. Give the reviewer the credentials in the submission form only, never in this
-   repository.
+2. Do not put the credentials in the portal or in this repository. For a
+   Verified review a reviewer emails the primary contact for test access;
+   reply to that email with them.
 3. Steps: add the plugin, connect the connector, then ask the example prompts.
    Expected: recall results appear in the answer; prompt 2 creates a preference
    node; prompt 4 removes a node; each turn adds a timeline entry in the
