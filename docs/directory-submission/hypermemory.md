@@ -92,7 +92,7 @@ and [Authentication](https://claude.com/docs/connectors/building/authentication)
 | Primary use cases | Recall earlier decisions, preferences and project history; save new decisions and facts; catch up on a project; forget a saved item; save a whole chat as notes |
 | Needed before connecting | A HyperMemory account (sign up at hypermemory.io) |
 | Reads or writes | Both |
-| Company | **Ken to confirm** the legal company name; website https://hypermemory.io; primary contact for review updates |
+| Company | Futura One AS (decided by Ken 2026-12-16); website https://futuraone.com; primary contact for review updates: info@hypermemory.io |
 | Authentication requirement | Always required |
 | Authentication methods | OAuth 2.1: authorization code with PKCE S256, refresh tokens, dynamic client registration and client ID metadata documents. No client ID or secret for Anthropic to hold |
 | Redirect URIs | `https://claude.ai/api/mcp/auth_callback` and Claude Code's loopback `http://localhost/callback` on any port; both already work (the claude.ai connector and the plugin sign in today) |
