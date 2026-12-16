@@ -1,6 +1,6 @@
 {
   "name": "hypermemory-plugins",
-  "description": "HyperMemory AI plugins for Claude: persistent memory and project coordination",
+  "description": "HyperMemory AI plugin for Claude: persistent memory",
   "owner": {
     "name": "HyperMemory",
     "email": "info@hypermemory.io"
@@ -14,16 +14,6 @@
       },
       "category": "productivity",
       "source": "./plugins/hypermemory",
-      "homepage": "https://hypermemory.io"
-    },
-    {
-      "name": "hypercolab",
-      "description": "Shared project context, work ownership, path claims, development timelines, and multi-agent collision prevention",
-      "author": {
-        "name": "HyperMemory AI"
-      },
-      "category": "developer-tools",
-      "source": "./plugins/hypercolab",
       "homepage": "https://hypermemory.io"
     }
   ]
