@@ -1,7 +1,7 @@
 {
   "name": "hypermemory",
   "displayName": "HyperMemory",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "description": "Persistent memory for Claude. HyperMemory brings the relevant parts of your knowledge graph into each reply and saves the decisions, facts and preferences that come up, so every conversation builds on the last.",
   "author": {
     "name": "HyperMemory AI",

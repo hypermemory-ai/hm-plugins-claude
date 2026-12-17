@@ -22,8 +22,8 @@ HyperMemory.
   you asked and what came of it, which you can read in the dashboard.
 - **Organization memory.** If you belong to a HyperMemory organization, its
   shared memory is searched along with your own. If you belong to several,
-  Claude answers your first message, then asks once per conversation which
-  one to use (or none).
+  Claude answers your first message, then asks once per project which one the
+  project belongs to (or none) and remembers the answer.
 - **Whole-conversation capture.** Say "memorize this whole chat" and Claude
   saves the facts, decisions and sources from the whole conversation as
   separate notes. The conversation itself is never sent.
@@ -57,9 +57,29 @@ You need a HyperMemory account; sign up at
 | `hypermemory` skill: when and how to recall and save | Yes | Yes |
 | `memorize-full-chat` skill | Yes | Yes |
 | HyperMemory connector (`https://api.hypermemory.io/mcp`) | Yes | Yes |
+| Prompt hook: adds a short reminder to use memory on each message, with the conversation's id and the project's organization | No | Yes |
+| Recall hook: saves the organization you chose for the project | No | Yes |
+| Stop hook: if a turn ends without its timeline entry, asks Claude once to finish the memory step | No | Yes |
 
-The plugin has no hooks, scripts or agents. Nothing from it runs on your
-computer, and it changes no files there.
+The hooks are short Python 3 scripts in `hooks/` and need `python3` on the
+`PATH`. What each one reads, runs and writes:
+
+- **Prompt hook** (`turn-reminder.py`): reads the prompt, the conversation's
+  id and the project's organization choice. It skips greetings,
+  acknowledgements and messages the app adds on its own.
+- **Recall hook** (`record-organization.py`): reads the `organization_id`
+  Claude passed to `hm_recall` and the organization HyperMemory confirmed in
+  the result, and saves that choice for the project.
+- **Stop hook** (`check-turn.py`): reads the local conversation transcript of
+  the current turn, only to see whether `hm_timeline_write` was called. It
+  sends nothing anywhere and asks at most once per turn.
+
+To find which project a folder belongs to, the prompt and recall hooks run
+`git rev-parse --git-common-dir` in it, so every worktree of a repository
+shares one choice. The hooks make no network requests. The only file they
+change is `~/.config/hypermemory/projects.json`, which records the
+organization each project uses (shared with the HyperMemory CLI); delete an
+entry, or the file, to be asked again.
 
 ## Try it
 
@@ -77,6 +97,9 @@ After you connect, ask Claude:
   sign in with your HyperMemory account.
 - **Claude Code does not use memory:** run `/mcp` and check that `hypermemory`
   is connected; sign in again if it is not.
+- **An error names `projects.json`:** the file was edited by hand and no longer
+  matches its format. Fix it as the message says, or delete it to be asked
+  again.
 
 More: [docs.hypermemory.io/plugins/claude-code](https://docs.hypermemory.io/plugins/claude-code#troubleshooting).
 
@@ -84,7 +107,9 @@ More: [docs.hypermemory.io/plugins/claude-code](https://docs.hypermemory.io/plug
 
 - Claude sends HyperMemory the search words of each message, and the notes it
   saves: short descriptions of decisions, facts and preferences, plus a one- or
-  two-sentence timeline entry per turn. HyperMemory never receives your conversation or its transcript, even when
+  two-sentence timeline entry per turn. In Claude Code and Cowork it also sends
+  the conversation's id, so the notes from one conversation stay together.
+  HyperMemory never receives your conversation or its transcript, even when
   you ask Claude to memorize a whole chat: it gets only these notes.
 - Recall results are ranked with a reranking model through OpenRouter using
   zero-data-retention routing. HyperMemory does not train models on your data.
