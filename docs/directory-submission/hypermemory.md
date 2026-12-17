@@ -21,8 +21,8 @@ Software Directory Policy.
 
 | Area | State |
 | --- | --- |
-| Plugin package (3.2.0) | Passes `claude plugin validate --strict`; every checklist row below checked |
-| Expected scan result | **Held for a reviewer**: the hooks run Python files, which the validator does not read through ("Scripts the validator couldn't follow"). A hold is not a rejection; a reviewer reads the code |
+| Plugin package (3.2.1) | Passes `claude plugin validate --strict`; every checklist row below checked |
+| Portal validation, 2026-12-17 | 3.2.0 failed: command hooks and script files are accepted only from Verified organizations, which Anthropic chooses. 3.2.1 removes the hooks and their Python files and moves the icon to `.claude-plugin/icon.png`. Still flagged: the name `hypermemory` is close to the listed `supermemory` plugin (see Decisions for Ken) |
 | Connector: server instructions | Done 2026-12-16 (main `8e1ab773`, live): neutral text; the "MANDATORY PROTOCOL" and "never tell the user" wording is gone from the instructions and every tool description |
 | Connector: tool annotations | Done 2026-12-16: all 18 tools declare `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; the contract refuses to load without them |
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
@@ -87,7 +87,7 @@ and [Authentication](https://claude.com/docs/connectors/building/authentication)
 | Documentation URL | https://docs.hypermemory.io/plugins/claude-code |
 | Privacy policy URL | https://hypermemory.io/privacy |
 | Support contact | info@hypermemory.io |
-| Icon | `plugins/hypermemory/assets/icon.png` (256 × 256 PNG, transparent) |
+| Icon | `plugins/hypermemory/.claude-plugin/icon.png` (256 × 256 PNG, transparent) |
 | Listing URL slug | `hypermemory` (permanent once published) |
 | Primary use cases | Recall earlier decisions, preferences and project history; save new decisions and facts; catch up on a project; forget a saved item; save a whole chat as notes |
 | Needed before connecting | A HyperMemory account (sign up at hypermemory.io) |
@@ -117,7 +117,7 @@ comes from `plugin.json` and the README, not from the form.
 | Plugin path | `plugins/hypermemory` |
 | Branch or tag | `main` |
 | Reads or stores personal data | Yes: the notes Claude saves to the user's own HyperMemory account, which can include personal details the user shares |
-| Sends data to services other than its declared connectors | No. The hooks run locally and send nothing |
+| Sends data to services other than its declared connectors | No. The plugin has no hooks or scripts |
 | How long data is kept | Until the user deletes it or the account; deleted from production within 30 days and from backups within 90 days |
 | Intended for people under 18 | No |
 | Contact email | info@hypermemory.io |
@@ -135,26 +135,23 @@ included.
 | --- | --- |
 | Folder with `.claude-plugin/plugin.json`; one plugin per submission: `plugins/hypermemory` | Done |
 | `name` lowercase, not reserved, not presented as official | Done: `hypermemory` |
-| `description`, `author`, `version` set; version raised each release | Done: 3.2.0 |
+| `description`, `author`, `version` set; version raised each release | Done: 3.2.1 |
 | Listing fields `displayName`, `icon`, `documentationUrl`, `supportUrl`, `privacyPolicyUrl`, `termsOfServiceUrl` | Done; every URL returns 200 |
 | README of 40+ words outside code blocks, in the plugin folder | Done (about 900 words) |
-| README describes everything the plugin runs, sends or fetches | Done: each hook's inputs, the `git rev-parse` call, the one file written, what HyperMemory receives |
+| README describes everything the plugin runs, sends or fetches | Done: it runs nothing locally; the README says what HyperMemory receives |
 | LICENSE file and `license` field | Done (MIT) |
 | Only text files and complete PNG images; each text file under 256 KiB; under 512 files | Done: 13 files, one PNG |
 | No `.DS_Store`, symlinks, submodules, LFS, `bin/`, compiled files | Done; `.DS_Store` and `__pycache__/` are git-ignored |
-| No bundled image referenced from hooks or scripts | Done; `logo.png` (an unused copy of the icon) removed |
+| Icon at `.claude-plugin/icon.png` | Done |
 | `.mcp.json` valid, `type: http`, absolute `https://` URL, no credentials | Done |
-| `hooks/hooks.json` valid, only documented events, not listed in `plugin.json` | Done |
-| Hook commands: paths only from `${CLAUDE_PLUGIN_ROOT}`, no other variable, substitution, wildcard or inline program | Done |
-| No launchers, package installs or registry config | Done: standard-library Python only |
+| No hooks, scripts or other files the directory restricts to Verified organizations | Done: the plugin is Markdown, JSON, the license and one PNG |
 | Skill front matter valid; `description` a single string | Done |
 | No hidden or encoded instructions; all guidance human-readable (2G) | Done |
 | No behavioural instructions pulled from a server (2F) | Done in the plugin; see connector instructions above |
-| No reading of Claude's chat history to extract it (1G) | Done: `memorize-full-chat` now works from the conversation in context and never opens transcript files. The Stop hook reads the current turn of the local transcript only for tool names and sends nothing; disclosed in the README |
+| No reading of Claude's chat history to extract it (1G) | Done: `memorize-full-chat` now works from the conversation in context and never opens transcript files; the plugin has no hooks that read the transcript |
 | No changes outside the plugin's own work (1G) | Done: no `CLAUDE.md` edits, no scheduled tasks; the repository's old root `CLAUDE.md` with the 2.x "mandatory" block is deleted |
 | Three or more example prompts (3E) | Done: README "Try it" and the listing copy |
 | Troubleshooting documented (3C) | Done: README and docs.hypermemory.io/plugins/claude-code#troubleshooting |
-| Tests | `python3 -m unittest discover -s tests` (18 tests, outside the plugin folder so they are not installed) |
 
 Re-check before each submission: `claude plugin validate --strict ./plugins/hypermemory`,
 then the portal's Validate step, which applies more rules than the CLI.
@@ -185,7 +182,8 @@ hypermemory.io/privacy, last updated December 16, 2026 (hypermemory-www
   the notes it saves, a one- or two-sentence timeline entry per turn, the
   conversation id and the organization id. HyperMemory never receives
   conversations or transcripts.
-- That the Claude plugin's scripts run locally and send nothing.
+- That the Claude plugin's scripts run locally and send nothing. Out of date
+  since 3.2.1, which has no scripts; correct it in hypermemory-www.
 - The per-turn token usage reports and what they feed.
 - That organization members read the organization's shared memory.
 - Retention: timeline entries are deleted with memory data; usage reports with
@@ -221,3 +219,9 @@ The Terms (section 3) also say email and password only.
    from the server too, or treat the directory skill as its own variant.
 4. **Existing 2.x installs.** Resolved: docs.hypermemory.io/plugins/claude-code
    ("Upgrading from version 2") gives the removal steps.
+5. **Name close to Supermemory.** The portal's validator flags `hypermemory`
+   as one or two characters from the listed plugin `supermemory`
+   (`supermemoryai/claude-supermemory`). Either change `name` in `plugin.json`
+   (a new install id for existing users, and for an unverified organization a
+   draft that was never live is removed and submitted again), or submit as is
+   and appeal: HyperMemory is its own product at hypermemory.io.

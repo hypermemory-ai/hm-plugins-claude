@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="plugins/hypermemory/assets/icon.png" alt="HyperMemory logo" width="112" />
+  <img src="plugins/hypermemory/.claude-plugin/icon.png" alt="HyperMemory logo" width="112" />
 </p>
 
 <h1 align="center">HyperMemory plugin for Claude</h1>
@@ -25,7 +25,7 @@
 - [HyperMemory](#hypermemory)
 - [Repository layout](#repository-layout)
 - [Authentication and secrets](#authentication-and-secrets)
-- [Hooks and permissions](#hooks-and-permissions)
+- [Permissions](#permissions)
 - [Updating](#updating)
 - [Removing](#removing)
 - [Development](#development)
@@ -40,7 +40,7 @@ This repository is a plugin marketplace containing one plugin:
 
 | Plugin | Current version | Purpose |
 | --- | ---: | --- |
-| **HyperMemory** | `3.2.0` | Persistent personal and project memory: relationship-aware recall before each reply, saving of decisions, facts and preferences, and a per-turn timeline |
+| **HyperMemory** | `3.2.1` | Persistent personal and project memory: relationship-aware recall before each reply, saving of decisions, facts and preferences, and a per-turn timeline |
 
 The marketplace is named `hypermemory-plugins`. A marketplace is a catalog and
 source of plugins; registering it does **not** install the plugin.
@@ -53,13 +53,13 @@ hypermemory-ai/hm-plugins-claude   ->  hypermemory-plugins  ->  hypermemory
 ## Supported surfaces
 
 Plugins added from **Customize > Plugins** in Claude are saved to the account
-and work in Claude chat, Cowork and Claude Code. Chat runs a plugin's skills
-and its connector; it ignores hooks and agents.
+and work in Claude chat, Cowork and Claude Code. HyperMemory is two skills
+and a connector, so it behaves the same on every surface.
 
 | Surface | HyperMemory |
 | --- | --- |
-| Claude Code CLI and Desktop Code tab | Skills, connector and hooks |
-| Cowork | Skills, connector and hooks |
+| Claude Code CLI and Desktop Code tab | Skills and connector |
+| Cowork | Skills and connector |
 | Claude chat (web, desktop, mobile) | Skills and connector |
 
 ## Quick start
@@ -68,7 +68,6 @@ and its connector; it ignores hooks and agents.
 
 - Claude Code CLI or Claude Code Desktop app
 - A HyperMemory account
-- `bash` and `python3` on the `PATH` (used by the HyperMemory hooks)
 
 ### 1. Register the marketplace
 
@@ -92,17 +91,7 @@ Confirm Claude Code can see it:
 
 Complete the HyperMemory OAuth flow when prompted, then start a new session.
 
-### 3. Review the hooks
-
-A plugin's hooks run as soon as the plugin is enabled. To see them, run:
-
-```text
-/hooks
-```
-
-This opens a read-only list of every configured hook, labeled with its source.
-
-### 4. Verify the installation
+### 3. Verify the installation
 
 ```bash
 /plugin list
@@ -130,7 +119,6 @@ user-facing description used for the Anthropic plugin directory.
 | MCP configuration | `plugins/hypermemory/.mcp.json` | Connects to the hosted production MCP over HTTP |
 | Skill | `plugins/hypermemory/skills/hypermemory/` | When and how to recall and save: recall before answering, save new rules, preferences, decisions, goals, procedures and facts before finishing, one timeline entry per turn, organization memory access |
 | Skill | `plugins/hypermemory/skills/memorize-full-chat/` | On-demand `/hypermemory:memorize-full-chat` — commits a whole conversation as one node per entity with peer cross-links |
-| Hooks | `plugins/hypermemory/hooks/` | `turn-reminder.py` adds a short reminder on each substantive prompt; `check-turn.py` asks Claude once to finish the memory step when a turn ends without `hm_timeline_write`; `turn.py` holds what both share |
 
 ### Turn lifecycle
 
@@ -141,13 +129,11 @@ sequenceDiagram
     participant MCP as HyperMemory MCP
 
     U->>M: Submit a prompt
-    Note over M: UserPromptSubmit hook adds a short reminder (Cowork, Claude Code)
     M->>MCP: hm_recall (plus hm_get_overview on the first message)
     MCP-->>M: Relationship-aware context
     M-->>U: Response
     M->>MCP: hm_store / hm_update for what the turn produced
     M->>MCP: hm_timeline_write, once
-    Note over M: Stop hook asks once if the timeline entry is missing (Cowork, Claude Code)
 ```
 
 Claude does the recall and the saving itself, in the same turn, so the work
@@ -189,18 +175,10 @@ it does not contain or require a checked-in API key.
 
 ### How the plugin keeps memory in use
 
-1. The skill explains why memory matters to the user and names the two moments
-   to use it: before answering and before finishing.
-2. In Cowork and Claude Code, the `UserPromptSubmit` hook adds a six-line
-   reminder to each substantive prompt.
-3. In Cowork and Claude Code, the `Stop` hook checks the local transcript for a
-   `hm_timeline_write` call in the current turn. When it is missing it asks
-   Claude once to finish the memory step; it never asks twice in a row.
-   Greetings and acknowledgements are exempt.
-
-In Claude chat only the skill applies. The only file the plugin changes
-outside its own folder is `~/.config/hypermemory/projects.json`, where the
-recall hook saves the organization each project uses; it schedules no tasks.
+The `hypermemory` skill explains why memory matters to the user and names the
+two moments to use it: before answering and before finishing. The plugin has
+no hooks or scripts, changes no files on the user's computer and schedules no
+tasks.
 
 ## Repository layout
 
@@ -210,23 +188,22 @@ recall hook saves the organization each project uses; it schedules no tasks.
 │   └── marketplace.json                # Marketplace catalog
 ├── plugins/
 │   └── hypermemory/
-│       ├── .claude-plugin/plugin.json  # HyperMemory manifest
+│       ├── .claude-plugin/
+│       │   ├── plugin.json             # HyperMemory manifest
+│       │   └── icon.png                # Directory listing icon
 │       ├── .mcp.json                   # Production OAuth MCP connection
-│       ├── assets/icon.png             # Directory listing icon
-│       ├── hooks/                      # hooks.json, reminder and turn-check scripts
 │       ├── README.md                   # Plugin description for users and the directory
 │       ├── LICENSE                     # MIT license
 │       ├── skills/hypermemory/         # Memory protocol
 │       └── skills/memorize-full-chat/  # Whole-chat commit to the graph
 ├── SECURITY.md                         # Vulnerability reporting and boundaries
-├── tests/                              # Unit tests for the HyperMemory hooks
 ├── LICENSE                             # MIT license
 └── README.md
 ```
 
-Only `plugin.json` lives inside each `.claude-plugin/` directory. Skills, MCP
-configuration, hooks and assets remain at the plugin root according to the
-Claude Code plugin package layout.
+The plugin's `.claude-plugin/` directory holds `plugin.json` and the listing
+icon, where the Anthropic directory looks for it. Skills and MCP configuration
+stay at the plugin root according to the Claude Code plugin package layout.
 
 ## Authentication and secrets
 
@@ -239,15 +216,12 @@ No access token, refresh token, client secret, API key, or reviewer credential
 belongs in this repository. See [Security](SECURITY.md) for reporting and trust
 boundaries.
 
-## Hooks and permissions
+## Permissions
 
-A plugin's hooks are merged with the user's and project's hooks and run as soon
-as the plugin is enabled. `/hooks` lists them read-only, labeled with their
-source. To stop a plugin's hooks, disable or uninstall the plugin.
-
-Administrators may block plugin hooks (for example with
-`allowManagedHooksOnly`) or restrict marketplace/MCP sources through managed
-Claude Code policy. The plugin does not expand operating-system permissions.
+The plugin adds two skills and one connector. It has no hooks, scripts or
+agents, so it runs nothing on the user's computer. Administrators may restrict
+marketplace and MCP sources through managed Claude Code policy. The plugin does
+not expand operating-system permissions.
 
 ## Updating
 
@@ -317,13 +291,6 @@ Invoke a HyperMemory MCP operation and complete the connection flow. Confirm
 the installed MCP URL is `https://api.hypermemory.io/mcp` and check whether a
 workspace policy blocks the server.
 
-### Hooks do not run
-
-Open `/hooks` and confirm the plugin's hooks are listed. If they are missing,
-confirm the plugin is enabled with `/plugin list` and start a new session. Also
-confirm hooks are not disabled in Claude Code configuration or managed policy.
-The HyperMemory hooks need `bash` and `python3` on the `PATH`.
-
 ### The plugin changed but Claude Code still uses the old copy
 
 Refresh and reinstall:
@@ -343,10 +310,10 @@ rather than executing directly from an arbitrary source checkout.
 No. The marketplace is the catalog named `hypermemory-plugins`. It lists the
 `hypermemory` plugin.
 
-### Do the hooks run automatically?
+### Does the plugin run anything on my computer?
 
-Yes. A plugin's hooks run whenever the plugin is enabled, unless managed policy
-blocks plugin hooks. Disable the plugin to stop them.
+No. It has no hooks or scripts. Claude follows the skills and calls the
+HyperMemory connector; nothing else runs.
 
 ### Can a normal Claude Desktop user install directly from this Git URL?
 
