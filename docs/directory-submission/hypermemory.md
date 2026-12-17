@@ -22,7 +22,7 @@ Software Directory Policy.
 | Area | State |
 | --- | --- |
 | Plugin package (3.2.1) | Passes `claude plugin validate --strict`; every checklist row below checked |
-| Portal validation, 2026-12-17 | 3.2.0 failed: command hooks and script files are accepted only from Verified organizations, which Anthropic chooses. 3.2.1 removes the hooks and their Python files and moves the icon to `.claude-plugin/icon.png`. Still flagged: the name `hypermemory` is close to the listed `supermemory` plugin (see Decisions for Ken) |
+| Portal validation, 2026-12-17 | 3.2.0 failed: command hooks and script files are accepted only from Verified organizations, which Anthropic chooses. 3.2.1 removes the hooks and their Python files and moves the icon to `.claude-plugin/icon.png`. Still flagged: the name `hypermemory` is close to the listed `supermemory` plugin; Ken keeps the name and appeals (see Name appeal) |
 | Connector: server instructions | Done 2026-12-16 (main `8e1ab773`, live): neutral text; the "MANDATORY PROTOCOL" and "never tell the user" wording is gone from the instructions and every tool description |
 | Connector: tool annotations | Done 2026-12-16: all 18 tools declare `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`; the contract refuses to load without them |
 | Connector: OAuth | Authorization code, PKCE S256, refresh tokens, dynamic client registration: supported |
@@ -219,9 +219,23 @@ The Terms (section 3) also say email and password only.
    from the server too, or treat the directory skill as its own variant.
 4. **Existing 2.x installs.** Resolved: docs.hypermemory.io/plugins/claude-code
    ("Upgrading from version 2") gives the removal steps.
-5. **Name close to Supermemory.** The portal's validator flags `hypermemory`
-   as one or two characters from the listed plugin `supermemory`
-   (`supermemoryai/claude-supermemory`). Either change `name` in `plugin.json`
-   (a new install id for existing users, and for an unverified organization a
-   draft that was never live is removed and submitted again), or submit as is
-   and appeal: HyperMemory is its own product at hypermemory.io.
+5. **Name close to Supermemory.** Decided 2026-12-17: Ken keeps the name
+   `hypermemory` and appeals the portal's NAME_CONFUSABLE finding with the text
+   under Name appeal. A rename would give existing users a new install id and
+   mean removing the submission and submitting again.
+
+## Name appeal
+
+Paste into the portal when submitting as is and appealing the NAME_CONFUSABLE
+finding:
+
+> HyperMemory is an independent product and is not affiliated with
+> Supermemory. The name comes from the hypergraph the product stores memory
+> in: nodes, relationships and hyperedges that link many nodes at once. It
+> runs on its own domain (hypermemory.io, with the connector at
+> api.hypermemory.io/mcp) and is published from its own GitHub organization,
+> hypermemory-ai. The listing shows it as "HyperMemory" by HyperMemory AI,
+> with its own icon, so it cannot be mistaken for another product. Users
+> already install it from our marketplace as hypermemory@hypermemory-plugins,
+> and renaming it would break those installs. We ask that the name be
+> accepted as it is.
